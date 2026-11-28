@@ -945,6 +945,8 @@ Employee bank accounts are used for payroll direct deposit and expense reimburse
 
 Use the `employee_bank_account.create` workflow.
 
+In the shipped definitions every new employee bank account, every removal (`employee_bank_account.delete`) and an update that sets `is_default`, `is_active` or a deposit allocation field (`deposit_allocation_type`, `deposit_amount`, `deposit_percentage`, `deposit_order`) wait for an owner or admin (AR-1590, migration 944): the answer is `status: "pending"` with a `workflow_id`, and the change takes effect once a person approves it. Report it as awaiting approval and do not resubmit a pending request. An organisation can change this in its own definition.
+
 **Workflow: employee_bank_account.create**
 
 ```javascript
