@@ -851,10 +851,11 @@ itself it is refused with the reason. Then retry the failed events with
 `submit(object_type="agent_event", operation="retry", data=JSON.stringify({"event_id": "..."}))`. `submit(object_type="managed_agents", operation="deprovision", data=JSON.stringify({"organization_id": ...}))` takes them down, for an organisation being
 deleted; do not run it otherwise.
 
-To make each managed agent's Standard instructions tab show what it runs, an owner or admin
-records them for every managed agent of the organisation in one call; no text goes in the
-payload (the server reads each agent from the agent service and the skill text from its own
-build, for the version in use):
+Each managed agent's Standard instructions tab shows what it runs: the platform records it
+itself, a few minutes after each deploy and then every hour, so nobody needs to call anything
+after an update. An owner or admin who wants it recorded at once does so for every managed
+agent of the organisation in one call; no text goes in the payload (the server reads each
+agent from the agent service and the skill text from its own build, for the version in use):
 
 ```python
 submit(object_type="managed_agents", operation="record_instructions", data=json.dumps({"organization_id": <the signed-in organisation>}))
