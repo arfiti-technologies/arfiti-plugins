@@ -260,6 +260,16 @@ create a vendor; the register check is about identity.
      once more under the key plus `-r2`; otherwise return `failed` with the
      `reason_code`, the text and the `workflow_id`. After `posting_unknown`,
      read the vendor list back first: a vendor that now exists was created.
+   - `posting_unknown` (or `error: "submission_in_progress"`) whose workflow
+     is `executing` or `execution_unknown` in
+     `get_submissions(action="history", workflow_id=<id>)`: do not submit
+     again. `executing` is still being carried out; read it again later.
+     `execution_unknown` means the process ended before recording the
+     outcome: read the vendor list back. If the vendor is there, it was
+     created. If you cannot tell, return `failed` with `reason: outcome
+     unknown, workflow <id> is execution_unknown` and the `workflow_id`, so
+     the caller has a person check the evidence instead of creating it
+     again.
 
 Customers: `submit(object_type="customer", operation="create", ...)` with `customer_name`,
 `legal_entity_id` and `currency`, always sent explicitly: the currency the

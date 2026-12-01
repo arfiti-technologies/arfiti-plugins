@@ -312,11 +312,17 @@ Every `submit` answer is one of five kinds (`GUIDE_WORKFLOW_MANAGEMENT.md`,
   with `failure_reason`): it does not prove nothing was saved. Read the
   affected rows first. Changed: it took effect. Unchanged: act on
   `failure_reason` as for a refusal, then submit with a new key. The same key
-  only replays the unknown answer.
+  only replays the unknown answer. While the workflow is `executing` (being
+  carried out) or `execution_unknown` (the process ended before recording the
+  outcome), the answer is also `posting_unknown` with its `workflow_id`: read
+  `get_submissions(action="history", workflow_id=<id>)`, do not resubmit, and
+  for `execution_unknown` check the records its evidence names or tell the
+  employee the outcome needs checking.
 
 Never retry with a changed date, a force flag, or an amount you made up.
 `get_submissions(action="history", workflow_id=<id>)` returns the saved
-outcome of an earlier submission.
+outcome of an earlier submission; a failed execution is kept as `rejected`
+with the reason in its `execution_failed` action.
 
 ## What you hand back
 

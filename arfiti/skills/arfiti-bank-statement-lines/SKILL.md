@@ -626,11 +626,23 @@ else (`GUIDE_WORKFLOW_MANAGEMENT.md`, "Failed execution"):
   with a new key. Submitting again under the same key only replays the
   unknown answer. No `failure_reason` and the rows unchanged: raise a
   `system_refusal` task with the workflow id.
+  The same `posting_unknown` (or `error: "submission_in_progress"` on a
+  retry) comes back while the workflow is still being carried out. Read
+  `get_submissions(action="history", workflow_id=<id>)`: status `executing`
+  means the decision is recorded and the operation is running; wait and read
+  it again, do not resubmit. Status `execution_unknown` means the process
+  carrying it out ended before recording the outcome; the
+  `execution_interrupted` action lists the ledger activity that names the
+  workflow. Check the records it names; no activity does not prove nothing
+  happened. Do not resubmit; when you cannot tell, raise a `system_refusal`
+  task with the workflow id and the evidence.
 
 Never retry with a changed date, a force flag, or an amount or value you
 made up. `get_submissions(action="history", workflow_id=<id>)` returns the
-saved outcome of your own earlier submission (a workflow that was rolled back
-answers `recorded: false` with the saved `outcome`); use it when a session
+saved outcome of your own earlier submission (a failed execution, immediate
+or after approval, is kept as `rejected` with the reason in its
+`execution_failed` action; only a submission refused before its workflow was
+recorded answers `recorded: false` with the saved `outcome`); use it when a session
 continues work an earlier session left pending.
 
 **Configuration values are read, not asked.**
@@ -704,7 +716,9 @@ next. When the workflow is decided, a message arrives here, or a fresh session
 starts with it: "A workflow you submitted and were waiting on has been
 decided.", with `workflow_id`, `operation`, `decision` (`approved`,
 `rejected`, `cancelled`, `expired`), `created_record` when one was created,
-and the decision's notes as data. On `approved`: read the created record,
+and the decision's notes as data. A workflow still `executing` or
+`execution_unknown` sends no message; the wait continues until its outcome is
+known. On `approved`: read the created record,
 re-read the current records and continue the work that waited; never submit
 the approved operation again. On anything else: do not submit the same again;
 stop and report it, or raise a review task that says what a person must

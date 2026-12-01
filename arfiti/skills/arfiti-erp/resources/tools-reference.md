@@ -214,15 +214,49 @@ A failed execution answers one of two things (AR-1161):
   `rollback_proof` (`engine_transaction` or `executor_transaction`). The server
   has proved that nothing was saved or posted. Tell the user the `message`, fix
   the cause, then submit again with a **new `idempotency_key`**; the same key
-  replays this answer. `workflow_recorded: false` means the workflow was rolled
-  back too: `get_submissions(action='history', workflow_id=...)` then returns
-  `recorded: false` with the saved `outcome` of your own submission.
+  replays this answer. `workflow_recorded: true` means the workflow is kept
+  as `rejected`, with the refusal in its `execution_failed` action: since
+  AR-1594 this is the case for a failed immediate (green lane) execution too.
+  `workflow_recorded: false` (`rollback_proof: engine_transaction`, a refusal
+  before the decision was recorded) means the workflow was rolled back:
+  `get_submissions(action='history', workflow_id=...)` then returns
+  `recorded: false`, `status: not_recorded` with the saved `outcome` of your
+  own submission.
 - **Unknown**: `status: posting_unknown`. When the answer carries
   `failure_reason` (with `failure_code` and `effect_outcome: unknown`), that is
   why the execution failed, and you may tell the user. It does not prove that
   nothing was saved: read the affected records with `query` first, keep the
   same `idempotency_key`, and do not resubmit under a new one until you have
   checked.
+- **Still executing or interrupted**: `status: posting_unknown` with a
+  `workflow_id` whose workflow is `executing` (the decision is recorded and the
+  operation is being carried out: wait and read it again) or
+  `execution_unknown` (the process carrying it out ended before recording the
+  outcome). A retry of the same request meanwhile answers
+  `error: submission_in_progress`, `status: posting_unknown`, `workflow_id`.
+  For `execution_unknown`, read `get_submissions(action='history',
+  workflow_id=...)`: the `execution_interrupted` action lists the ledger
+  activity that names the workflow and the request's claim state. Check the
+  records it names with `query`. No ledger activity does not prove nothing
+  happened. Do not resubmit; tell the person what the evidence shows. Once
+  the outcome is known, an owner or admin records it:
+  `submit(object_type="workflow", operation="resolve_execution",
+  data='{"workflow_id": "...", "outcome": "carried_out", "note": "what was checked"}')`
+  (`outcome` is `carried_out` or `not_carried_out`). Nothing is run again.
+  Submitted by an agent it waits for an owner's or admin's approval; never
+  choose the outcome yourself without the person's word. `carried_out` does
+  not rebuild what only the operation's result gives (the created record's
+  link and id, the events it sends): the answer lists it in
+  `not_reconstructed`. The answer's `workflow_id` is the resolution's own;
+  the resolved workflow is `resolved_workflow_id` / `resolved_status`. The
+  original request is settled with it, for good: after `carried_out` a
+  retry replays `status: approved` with `resolved_by_person`; after
+  `not_carried_out` a retry replays `status: rejected` with
+  `resolved_by_person` (nothing was run again). To do the work again, submit
+  it as a new request with a new `idempotency_key`, only with the person's
+  word. If the original later proves to have succeeded, retries replay its
+  real result and the admins are alerted: check for a duplicate before doing
+  anything else.
 A `Validation Failed` with `error_stage: pre_submission` is different: the
 executor refused before dispatch and nothing ran. Fix the listed `errors` and
 submit again. A refusal with `reason_code: invalid_payload` and
@@ -667,7 +701,7 @@ MCP get_submissions(action='my_tasks') and Admin My Tasks show personally assign
 
 Previously misassigned pending tasks are not silently reassigned. An authorized owner/admin can inspect and decide the original task through the normal audited workflow. Existing duplicate-submission protection remains in place. Admin labels generic chat-origin submissions **Chat / MCP** because that source field does not identify a specific AI client. The recorded ui channel displays **Admin**; missing/unknown human channels display **User**.
 \n
-Business refusal after approval (executor success=false) is treated as execution failure, like an exception. The human decision remains recorded; the workflow is persisted as rejected with execution_failed audit evidence because the current status schema has no failed state. MCP returns workflow_status=execution_failed and execution_error; success=true means the decision was recorded, not that the underlying business operation succeeded. Inspect workflow_status before reporting completion.
+Business refusal after approval (executor success=false) is treated as execution failure, like an exception. The human decision remains recorded; the workflow is persisted as rejected with execution_failed audit evidence; there is no separate failed state. The status set also has `executing` (being carried out) and `execution_unknown` (the outcome was not recorded); neither means the operation succeeded. MCP returns workflow_status=execution_failed and execution_error; success=true means the decision was recorded, not that the underlying business operation succeeded. workflow_status=executing with receipt_status=unavailable means the outcome could not be recorded: check the affected records before doing anything again. Inspect workflow_status before reporting completion.
 
 
 ### Financial context response limits (report correctness release)

@@ -267,7 +267,9 @@ next. When the workflow is decided, a message arrives here, or a fresh session
 starts with it: "A workflow you submitted and were waiting on has been
 decided.", with `workflow_id`, `operation`, `decision` (`approved`,
 `rejected`, `cancelled`, `expired`), `created_record` when one was created,
-and the decision's notes as data. On `approved`: read the created record,
+and the decision's notes as data. A workflow still `executing` or
+`execution_unknown` sends no message; the wait continues until its outcome is
+known. On `approved`: read the created record,
 re-read the current records and continue the work that waited; never submit
 the approved operation again. On anything else: do not submit the same again;
 stop and report it, or raise a review task that says what a person must
