@@ -46,7 +46,7 @@ e-Financials exports use similar numbering but may have 5-6 digit account number
 
 ### No Prior System — Standard Template
 
-If the user has no prior CoA, use `manage_imports(action="standard_coa", template="ifrs")` and then customize based on business type.
+If the user has no prior CoA, use `manage_imports(action="standard_coa", template="ifrs")` and then customize based on business type. The template chart is for every entity, so it needs `accounting:write` and access to every legal entity of the organisation.
 
 ## Customizing for Business Types
 

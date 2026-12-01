@@ -107,10 +107,11 @@ If accounts already exist from onboarding (IFRS or US GAAP template), ask: "You 
 2. Parse and map each account to a type: asset, liability, equity, revenue, expense
 3. Show the mapping for review: table of account number, name, type, normal balance
 4. Import: `manage_imports(action="accounts", records=[...], legal_entity_id=ENTITY_ID)`
+   The account imports need `accounting:write`. An account without `is_global: false` is created for every legal entity, so a caller limited to some entities is refused it (`entity_access_denied`): someone with access to every entity runs the import, or each account is created with `submit(object_type="account", operation="create", ...)`, `is_global: false` and this entity's `legal_entity_id`. The import creates accounts for every entity only: a row with `is_global: false` is reported as imported but no entity sees it.
 
 **If user wants a standard template:**
 1. Ask which standard: IFRS or US GAAP
-2. Import: `manage_imports(action="standard_coa", template="ifrs"|"us_gaap", legal_entity_id=ENTITY_ID, confirmed=true)`
+2. Import: `manage_imports(action="standard_coa", template="ifrs"|"us_gaap", legal_entity_id=ENTITY_ID, confirmed=true)`. It needs `accounting:write` and access to every legal entity of the organisation (the chart is for every entity); a caller limited to some entities is refused with `entity_access_denied`.
 3. Review with user — ask about their business type and suggest any additional accounts
 
 **If template accounts already exist and user wants to keep them:** Skip to Step 3.

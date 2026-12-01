@@ -165,6 +165,15 @@ with no role yet can be given a first role within your entities; changing or
 removing them still requires their entity list to be within yours. Ask an
 unrestricted owner or admin to change a wider member.
 
+**Accounts and dimension values for every entity.** With access limited to some
+entities you cannot create an account or a dimension value that every entity
+sees (no `is_global: false`), by `submit`, an import or `manage_imports`
+`standard_coa` / `dimension_hierarchy`: refused with "Accounts and dimension
+values created for every legal entity reach entities outside your access, so
+nothing was created. …". Create one for your own entity with `submit(..., operation="create")`,
+`is_global: false` and its `legal_entity_id` (an import creates records for
+every entity only), or ask someone with access to every entity.
+
 Legal-entity list/search results and pagination counts include only allowed
 entities. Single and batch `get_entity("legal_entity", ...)` reads report
 excluded IDs as not found, just like nonexistent IDs; do not infer that an
