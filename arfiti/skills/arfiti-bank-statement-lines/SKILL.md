@@ -329,7 +329,7 @@ once per type you use; `validate_only=true` first for a type new in the session.
 **A posting already waiting for approval is not posted again.** Before you
 post for a line, look up what has already been submitted for it, under any
 idempotency key and from any session:
-`query("workflow_instance", filters={"source_bank_statement_line_id": L, "status": ["pending", "in_progress"]})`
+`query("workflow_instance", filters={"source_bank_statement_line_id": L, "status": ["pending", "in_progress", "executing", "execution_unknown"]})`
 (for a card transaction, `filters={"card_transaction_id": C, ...}`), and the
 result blocks of your own tasks about the line. If that lookup answers with an
 error, you do not know what is pending: post nothing for the line and report it
@@ -339,7 +339,15 @@ post nothing, say which workflow it waits on (its `id`), and match the line
 once that workflow is approved. You cannot withdraw a pending
 submission, so a second one for the same line can only be removed by the
 approver rejecting it; if you find two, report both workflow ids under
-`gaps` and raise one `system_refusal` task saying which to reject. Never use
+`gaps` and raise one `system_refusal` task saying which to reject.
+An approved posting is `executing` while it is being carried out and
+`execution_unknown` when its outcome could not be established; either may
+already have posted the line, so neither is posted again. `executing`:
+another posting for this line is being carried out; leave the line to it
+and report the workflow `id`. `execution_unknown`: an earlier posting's
+outcome is not known and only an owner or admin can record it
+(`workflow.resolve_execution`; the admins are told); post nothing and report
+the line under `gaps` with the workflow `id`. Never use
 a new idempotency key (`-r2`) to get past a pending submission; a new key is
 for a refusal whose cause you removed.
 
@@ -623,17 +631,21 @@ else (`GUIDE_WORKFLOW_MANAGEMENT.md`, "Failed execution"):
   bank and card refusals arrive this way today. First read the affected
   rows. Changed: it took effect; carry on with the read-back. Unchanged: act
   on `failure_reason` as for a definite refusal, and only then submit again,
-  with a new key. Submitting again under the same key only replays the
-  unknown answer. No `failure_reason` and the rows unchanged: raise a
+  with a new key. Submitting again under the same key never runs it again:
+  it answers with what the workflow has recorded since (the result, a
+  definite refusal, or the outcome an owner or admin recorded), or with the
+  same unknown answer while nothing is recorded. No `failure_reason` and the
+  rows unchanged: raise a
   `system_refusal` task with the workflow id.
   The same `posting_unknown` (or `error: "submission_in_progress"` on a
   retry) comes back while the workflow is still being carried out. Read
   `get_submissions(action="history", workflow_id=<id>)`: status `executing`
   means the decision is recorded and the operation is running; wait and read
   it again, do not resubmit. Status `execution_unknown` means the process
-  carrying it out ended before recording the outcome; the
-  `execution_interrupted` action lists the ledger activity that names the
-  workflow. Check the records it names; no activity does not prove nothing
+  carrying it out ended before recording the outcome, or the operation
+  reported an error after the ledger had recorded changes under the workflow
+  (or the ledger could not be read to tell); the `execution_interrupted`
+  action lists the ledger activity that names the workflow. Check the records it names; no activity does not prove nothing
   happened. Do not resubmit; when you cannot tell, raise a `system_refusal`
   task with the workflow id and the evidence.
 

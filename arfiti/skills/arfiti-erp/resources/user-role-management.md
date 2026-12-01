@@ -379,6 +379,8 @@ submit(object_type="api_key", operation="create", data=JSON.stringify({
 
 **A key carries only `read`, `write` and `delete`.** Anything else (`*`, `admin:*`, `ap:write`, ...) is refused with `permission_denied`: "An API key can carry only read, write and delete. Remove the other permissions, then submit again." A caller without write access can't create a `write` or `delete` key, and `rate_limit` is set by the platform, not the scope. The key also acts with its creator's own role permissions and membership, re-read on every request, so it never holds more than its creator.
 
+**An agent never creates or revokes an API key**, whatever its allow-list says: refused `permission_denied` with `reason_code: "agent_cannot_issue_credentials"`, `refused: true`, `effect_outcome: "no_effect"`. A key an agent made would act as its key owner with none of the agent limits. An owner or admin issues keys; an agent's own key is issued with `agent_api_key.create`.
+
 **Response includes the key value only once** -- it cannot be retrieved after creation. Store it securely.
 
 ### Revoking an API Key
@@ -1916,7 +1918,8 @@ How to reach the new organisation:
 - `manage_organization(action="create_client_key", client_organization_id=<id>)`
   also creates a client key, but returns it once in its tool result, so the
   dashboard is preferred. `submit(object_type="api_key", operation="create", data=...)`
-  stays blocked until onboarding completes.
+  stays blocked until onboarding completes. An agent can do neither: both are
+  refused `permission_denied` with `reason_code: "agent_cannot_issue_credentials"`, `refused: true`, `effect_outcome: "no_effect"`.
 
 A key is a credential: never read out or pasted into a chat. An unused key can
 be revoked at any time, including before onboarding completes:

@@ -22,7 +22,7 @@
 | `vendor_bank_account` | `delete` | Deactivate vendor account | Vendor changed banks, close account |
 | `vendor_bank_account` | `verify` | Verify vendor account | Mark verified after micro-deposits, bank letter |
 | [`employee_bank_account`](#employee-bank-accounts) | `create` | Add employee bank account | Set up direct deposit, reimbursements |
-| `employee_bank_account` | `update` | Update employee account | Employee changes banks |
+| `employee_bank_account` | `update` | Update employee account | Change nickname, default flag, deposit split (a new bank is a new account) |
 | `employee_bank_account` | `delete` | Deactivate employee account | Close account, stop using |
 | `employee_bank_account` | `verify` | Verify employee account | Mark verified after validation |
 
@@ -715,9 +715,8 @@ submit(object_type="vendor_bank_account", operation="create", data=JSON.stringif
     // Entity-scoped — each entity's vendor_bank_accounts row can point to a different bank
     // preferred_source_bank_account_id: 15,
 
-    // Verification
-    verification_status: "unverified",
     requires_dual_approval: false
+    // A new account starts "unverified"; set verification with vendor_bank_account.verify
 }))
 ```
 
@@ -754,7 +753,7 @@ submit(object_type="vendor_bank_account", operation="create", data=JSON.stringif
 | `intermediary_account_number` | string | Intermediary account, max 100 chars |
 | `is_default` | boolean | Default for this vendor+entity+method+currency |
 | `preferred_source_bank_account_id` | number | Which of our `bank_accounts` to use as source when paying this vendor. Must belong to the same legal entity as this vendor bank account (refused otherwise). NULL = fall back to entity-level `supported_payment_methods` matching. |
-| `verification_status` | string | unverified, pending, verified, failed, expired (default: "unverified") |
+| `verification_status` | string | Not set on create: a new account is always "unverified"; change it with `vendor_bank_account.verify` |
 | `verification_method` | string | How to verify (e.g., "micro_deposits", "bank_letter") |
 | `daily_limit` | number | Daily payment limit |
 | `monthly_limit` | number | Monthly payment limit |
@@ -802,7 +801,7 @@ submit(object_type="vendor_bank_account", operation="create", data=JSON.stringif
 }))
 ```
 
-**Result:** ACH vendor account created
+**Result:** `status: "pending"` with a `workflow_id`; the ACH vendor account is created once an owner or admin approves it
 
 ### Example: Add International Wire Account
 
@@ -822,7 +821,7 @@ submit(object_type="vendor_bank_account", operation="create", data=JSON.stringif
 }))
 ```
 
-**Result:** International wire account created with dual approval requirement
+**Result:** `status: "pending"`; once approved, the international wire account is created with dual approval requirement
 
 ---
 
@@ -834,23 +833,27 @@ Use the `vendor_bank_account.update` workflow.
 
 ```javascript
 submit(object_type="vendor_bank_account", operation="update", data=JSON.stringify({
-    bank_account_id: 789,
+    vendor_bank_account_id: 789,
     account_nickname: "Primary ACH - Verified",
     is_default: true
 }))
+// Setting is_default waits for an owner or admin by default:
+// { "success": true, "status": "pending", "workflow_id": "...", ... }
+// A change of only the nickname, holder or metadata runs at once.
+// is_default: true fails when it runs while another account of this vendor is
+// still default for the same entity, payment method and currency: take the
+// default off that account first (see Scenario 4).
 ```
 
 **Required Fields:**
 
 | Field | Type | Description |
 |-------|------|-------------|
-| `bank_account_id` | number | Vendor bank account ID |
+| `vendor_bank_account_id` | number | Vendor bank account ID |
 
-**Optional Fields:** Any field from create except `master_vendor_id`, `legal_entity_id`
+**Optional Fields:** `account_nickname`, `account_holder_name`, `account_holder_address`, `is_active`, `is_default`, `daily_limit`, `monthly_limit`, `per_transaction_limit`, `requires_dual_approval`, `preferred_source_bank_account_id`, `metadata`. The update cannot change the IBAN, account or routing number, bank, currency or payment method: the model drops such fields without an error, so the answer can be a success while nothing about the bank changed. Add a new account for those.
 
-**Validation:** Same as create
-
-**Response:**
+**Response** (once it runs, at once or after approval):
 ```json
 {
   "success": true,
@@ -869,7 +872,7 @@ Use the `vendor_bank_account.verify` workflow.
 
 ```javascript
 submit(object_type="vendor_bank_account", operation="verify", data=JSON.stringify({
-    bank_account_id: 789,
+    vendor_bank_account_id: 789,
     verification_status: "verified",
     verification_method: "micro_deposits"
 }))
@@ -879,7 +882,7 @@ submit(object_type="vendor_bank_account", operation="verify", data=JSON.stringif
 
 | Field | Type | Description |
 |-------|------|-------------|
-| `bank_account_id` | number | Vendor bank account ID |
+| `vendor_bank_account_id` | number | Vendor bank account ID |
 | `verification_status` | string | unverified, pending, verified, failed, expired |
 
 **Optional Fields:**
@@ -908,7 +911,7 @@ Use the `vendor_bank_account.delete` workflow.
 
 ```javascript
 submit(object_type="vendor_bank_account", operation="delete", data=JSON.stringify({
-    bank_account_id: 789,
+    vendor_bank_account_id: 789,
     deletion_reason: "Vendor changed banks"
 }))
 ```
@@ -917,7 +920,7 @@ submit(object_type="vendor_bank_account", operation="delete", data=JSON.stringif
 
 | Field | Type | Description |
 |-------|------|-------------|
-| `bank_account_id` | number | Vendor bank account ID |
+| `vendor_bank_account_id` | number | Vendor bank account ID |
 
 **Optional Fields:**
 
@@ -975,10 +978,8 @@ submit(object_type="employee_bank_account", operation="create", data=JSON.string
     deposit_allocation_type: "remainder",  // Gets remainder after other accounts
 
     // Default flag
-    is_default: true,
-
-    // Verification
-    verification_status: "unverified"
+    is_default: true
+    // A new account starts "unverified"; set verification with employee_bank_account.verify
 }))
 ```
 
@@ -1011,7 +1012,7 @@ submit(object_type="employee_bank_account", operation="create", data=JSON.string
 | `deposit_percentage` | number | Percentage 0-100 (if type=percentage) |
 | `deposit_order` | number | Order for multiple accounts (default: 1) |
 | `is_default` | boolean | Default for this employee+entity+usage type+currency |
-| `verification_status` | string | unverified, pending, verified, failed (default: "unverified") |
+| `verification_status` | string | Not set on create: a new account is always "unverified"; change it with `employee_bank_account.verify` |
 | `verification_method` | string | micro_deposits, plaid, voided_check |
 | `connector_id` | string | Banking connector UUID |
 | `external_account_id` | string | External system account ID |
@@ -1053,7 +1054,7 @@ submit(object_type="employee_bank_account", operation="create", data=JSON.string
 }))
 ```
 
-**Result:** Primary payroll account created
+**Result:** `status: "pending"`; the primary payroll account is created once an owner or admin approves it
 
 ### Example: Add Split Direct Deposit
 
@@ -1101,7 +1102,7 @@ Use the `employee_bank_account.update` workflow.
 
 ```javascript
 submit(object_type="employee_bank_account", operation="update", data=JSON.stringify({
-    bank_account_id: 456,
+    employee_bank_account_id: 456,
     account_nickname: "Personal Checking - Wells Fargo",
     deposit_allocation_type: "percentage",
     deposit_percentage: 80.00
@@ -1112,13 +1113,13 @@ submit(object_type="employee_bank_account", operation="update", data=JSON.string
 
 | Field | Type | Description |
 |-------|------|-------------|
-| `bank_account_id` | number | Employee bank account ID |
+| `employee_bank_account_id` | number | Employee bank account ID |
 
-**Optional Fields:** Any field from create except `employee_id`, `legal_entity_id`
+**Optional Fields:** `account_nickname`, `account_holder_name`, `account_holder_address`, `deposit_allocation_type`, `deposit_amount`, `deposit_percentage`, `deposit_order`, `is_active`, `is_default`, `preferred_source_bank_account_id`, `metadata`. The update cannot change the IBAN, account or routing number or bank: the model drops such fields without an error, so the answer can be a success while nothing about the bank changed. Add a new account for those.
 
-**Validation:** Same as create
+A deposit allocation change, `is_default` or `is_active` waits for an owner or admin by default (`status: "pending"`). `is_default: true` fails when it runs while another account of this employee is still default for the same entity, usage type and currency: set `is_default: false` on that account first (the same order as switching a vendor's default, Scenario 4).
 
-**Response:**
+**Response** (once it runs, at once or after approval):
 ```json
 {
   "success": true,
@@ -1137,7 +1138,7 @@ Use the `employee_bank_account.verify` workflow.
 
 ```javascript
 submit(object_type="employee_bank_account", operation="verify", data=JSON.stringify({
-    bank_account_id: 456,
+    employee_bank_account_id: 456,
     verification_status: "verified",
     verification_method: "micro_deposits"
 }))
@@ -1147,7 +1148,7 @@ submit(object_type="employee_bank_account", operation="verify", data=JSON.string
 
 | Field | Type | Description |
 |-------|------|-------------|
-| `bank_account_id` | number | Employee bank account ID |
+| `employee_bank_account_id` | number | Employee bank account ID |
 | `verification_status` | string | unverified, pending, verified, failed |
 
 **Optional Fields:**
@@ -1176,7 +1177,7 @@ Use the `employee_bank_account.delete` workflow.
 
 ```javascript
 submit(object_type="employee_bank_account", operation="delete", data=JSON.stringify({
-    bank_account_id: 456,
+    employee_bank_account_id: 456,
     deletion_reason: "Employee closed account"
 }))
 ```
@@ -1185,7 +1186,7 @@ submit(object_type="employee_bank_account", operation="delete", data=JSON.string
 
 | Field | Type | Description |
 |-------|------|-------------|
-| `bank_account_id` | number | Employee bank account ID |
+| `employee_bank_account_id` | number | Employee bank account ID |
 
 **Optional Fields:**
 
@@ -1404,15 +1405,19 @@ submit(object_type="vendor_bank_account", operation="create", data=JSON.stringif
     is_default: true
 }))
 
-// Step 2: Verify account (replaces deprecated bank_account_verification workflows)
+// The answer is status "pending" with a workflow_id: every vendor_bank_account.create
+// waits for an owner or admin by default. Do not resubmit; the account exists
+// (and has an id) only once a person approves it.
+
+// Step 2: After approval, verify the account (replaces deprecated bank_account_verification workflows)
 submit(object_type="vendor_bank_account", operation="verify", data=JSON.stringify({
-    bank_account_id: 789,
+    vendor_bank_account_id: 789,
     verification_status: "verified",
     verification_method: "micro_deposits"
 }))
 ```
 
-**Result:** Vendor account set up and verified for ACH payments
+**Result:** Vendor account approved by an owner or admin, then verified for ACH payments
 
 ---
 
@@ -1435,43 +1440,72 @@ submit(object_type="employee_bank_account", operation="create", data=JSON.string
     is_default: true
 }))
 
-// Step 2: Verify account (replaces deprecated bank_account_verification workflows)
+// The answer is status "pending": every employee_bank_account.create waits for an
+// owner or admin by default. The account has an id only once it is approved.
+
+// Step 2: After approval, verify the account (replaces deprecated bank_account_verification workflows)
 submit(object_type="employee_bank_account", operation="verify", data=JSON.stringify({
-    bank_account_id: 456,
+    employee_bank_account_id: 456,
     verification_status: "verified",
     verification_method: "plaid"
 }))
 ```
 
-**Result:** Employee direct deposit set up and instantly verified via Plaid
+**Result:** Employee direct deposit approved by an owner or admin, then verified via Plaid
 
 ---
 
 ### Scenario 4: Change Vendor Bank Account with Approval
 
-**Goal:** Vendor changes bank account, requiring AP manager approval.
+**Goal:** Vendor changes bank account; an owner or admin approves the change.
 
-> **Note:** The deprecated `bank_account_change_request` workflow has been removed. Sensitive changes now go through the standard workflow approval system, which automatically routes through risk-based approval lanes.
+> **Note:** The deprecated `bank_account_change_request` workflow has been removed. `vendor_bank_account.update` cannot change a routing number, account number, IBAN or bank name (such fields are dropped without an error; its model carries only the nickname, holder name and address, the active and default flags, dual approval, limits, the source bank and metadata). A new bank is a new account: create it, take the default off the old account, make the new one the default, then remove the old one.
+>
+> **Why this order:** a vendor has at most one default account per legal entity, payment method and currency (a unique index on `vendor_bank_accounts` over rows that are default and not deleted). `vendor_bank_account.update` with `is_default: true` does not clear the other account's flag, and `vendor_bank_account.delete` only deactivates the row (`is_active = false`; it stays default and is not marked deleted). So creating the new account as default, or making it default while the old one still is, fails when it runs, and deleting the old account first does not free the slot. Between steps 2 and 3 the vendor has no default account, so have both approved before the next payment run.
 
 ```javascript
-// Step 1: Update vendor bank account (automatically routes through approval if high-risk)
-submit(object_type="vendor_bank_account", operation="update", data=JSON.stringify({
-    bank_account_id: 789,
+// Step 1: Add the new account. Waits for an owner or admin (status "pending", workflow_id).
+submit(object_type="vendor_bank_account", operation="create", data=JSON.stringify({
+    master_vendor_id: 456,
+    legal_entity_id: 13,
+    payment_method: "ach",
+    account_holder_name: "Acme Supplies Inc",
+    bank_name: "Wells Fargo",
     routing_number: "111000025",
     account_number: "7777888899",
-    bank_name: "Wells Fargo",
-    notes: "Vendor switched banks effective 2026-01-15"
+    account_type: "checking",
+    currency_code: "USD",
+    metadata: { note: "Vendor switched banks effective 2026-01-15" }
 }))
 
-// Step 2: Verify updated account
+// Step 2: Once step 1 is approved, take the default off the old account (789).
+// Changing is_default waits for an owner or admin.
+submit(object_type="vendor_bank_account", operation="update", data=JSON.stringify({
+    vendor_bank_account_id: 789,
+    is_default: false
+}))
+
+// Step 3: Once step 2 has run, make the new account (790) the default. Waits too.
+submit(object_type="vendor_bank_account", operation="update", data=JSON.stringify({
+    vendor_bank_account_id: 790,
+    is_default: true
+}))
+
+// Step 4: Remove (deactivate) the old account. Every delete waits.
+submit(object_type="vendor_bank_account", operation="delete", data=JSON.stringify({
+    vendor_bank_account_id: 789,
+    deletion_reason: "Vendor switched banks"
+}))
+
+// Step 5: Verify the new account
 submit(object_type="vendor_bank_account", operation="verify", data=JSON.stringify({
-    bank_account_id: 789,
+    vendor_bank_account_id: 790,
     verification_status: "verified",
     verification_method: "bank_letter"
 }))
 ```
 
-**Result:** Vendor bank account updated through standard approval system, then verified
+**Result:** The new account is added and made the default after an owner or admin approves each step, then verified
 
 ---
 

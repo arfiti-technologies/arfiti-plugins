@@ -925,7 +925,9 @@ Permanently removes all vendor data:
 
 ### Import Workflow
 
-Use the `vendor.import` workflow:
+Use the `vendor.import` workflow. Its one review is the organisation's `import_batch.review` (migration 942 gave the shipped definition to every organisation that had none; one that already had its own row keeps it; it is configuration the organisation can edit or deactivate): an import without payee bank details is green and runs at once; one that carries bank details (the flat `bank_*` fields of a record or mapped CSV column: `bank_name`, `bank_country`, `bank_routing_number`, `bank_account_number`, `bank_account_type`, `bank_payment_method`, `bank_currency`, `bank_account_holder_name`, `bank_account_nickname`, `bank_iban`, `bank_swift_code`, `bank_is_default`; a nested `vendor_bank_accounts` list is not what the import reads; on a new vendor or added to an existing one with `on_duplicate: "update"`) answers `status: "pending_approval"` with `import_id` and `workflow_id`, and nothing is written until an owner or admin approves it (reject writes nothing). Do not resend a waiting import. The `vendor.create` review does not apply to imported vendors.
+
+An identical repeat (same records and options, no new `idempotency_key`) returns the first answer with `idempotent_replay: true` and imports nothing, at any later time: pass a new `idempotency_key` to run the same records again on purpose. An import of 50 records or fewer in which no record is valid and every failure is a field error is refused before anything is written (`refused: true`, `reason_code: "invalid_payload"`, no `import_id`; the message names the fields and rows).
 
 ```javascript
 submit(object_type="vendor", operation="import", data=JSON.stringify({
@@ -937,6 +939,7 @@ submit(object_type="vendor", operation="import", data=JSON.stringify({
         "payment_terms_code": "NET_30",
         "tax_id": "12-3456789",
         "currency": "USD",
+        "country": "US",
         "vendor_type": "supplier"
       },
       {
@@ -946,6 +949,7 @@ submit(object_type="vendor", operation="import", data=JSON.stringify({
         "payment_terms_code": "NET_45",
         "tax_id": "98-7654321",
         "currency": "USD",
+        "country": "US",
         "vendor_type": "service_provider",
         "is_1099_vendor": true
       }
@@ -977,9 +981,12 @@ Vendors are considered duplicates if:
 
 ### Required Fields for Import
 
+What the organisation's `vendor.create` definition requires (`required_payload_fields`); as shipped:
+
 - `vendor_name` (1-255 chars)
-- `email` (valid email format)
-- `payment_terms_code` (must exist)
+- `country` (2-letter ISO code)
+
+`email` (when given, a valid email) and `payment_terms_code` (when given, must exist) are optional unless the organisation's definition requires them. `get_onboarding(action="get_support", support_type="import_vendors")` reads the organisation's list.
 
 ### Optional Fields for Import
 

@@ -489,17 +489,21 @@ else (`GUIDE_WORKFLOW_MANAGEMENT.md`, "Failed execution"):
   bank and card refusals arrive this way today. First read the affected
   rows. Changed: it took effect; carry on with the read-back. Unchanged: act
   on `failure_reason` as for a definite refusal, and only then submit again,
-  with a new key. Submitting again under the same key only replays the
-  unknown answer. No `failure_reason` and the rows unchanged: raise a
+  with a new key. Submitting again under the same key never runs it again:
+  it answers with what the workflow has recorded since (the result, a
+  definite refusal, or the outcome an owner or admin recorded), or with the
+  same unknown answer while nothing is recorded. No `failure_reason` and the
+  rows unchanged: raise a
   `system_refusal` task with the workflow id.
   The same `posting_unknown` (or `error: "submission_in_progress"` on a
   retry) comes back while the workflow is still being carried out. Read
   `get_submissions(action="history", workflow_id=<id>)`: status `executing`
   means the decision is recorded and the operation is running; wait and read
   it again, do not resubmit. Status `execution_unknown` means the process
-  carrying it out ended before recording the outcome; the
-  `execution_interrupted` action lists the ledger activity that names the
-  workflow. Check the records it names; no activity does not prove nothing
+  carrying it out ended before recording the outcome, or the operation
+  reported an error after the ledger had recorded changes under the workflow
+  (or the ledger could not be read to tell); the `execution_interrupted`
+  action lists the ledger activity that names the workflow. Check the records it names; no activity does not prove nothing
   happened. Do not resubmit; when you cannot tell, raise a `system_refusal`
   task with the workflow id and the evidence.
 

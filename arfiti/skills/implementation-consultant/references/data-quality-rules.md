@@ -41,7 +41,7 @@ Import in this order to satisfy dependencies:
 |------|-------|--------|
 | Name required | vendor_name / customer_name must not be empty | Reject record |
 | Email format | If email provided, must be valid email format | Warn if invalid |
-| Country code | If provided, must be 2-letter ISO 3166-1 (US, EE, GB, DE, etc.) | Reject if invalid |
+| Country code | 2-letter ISO 3166-1 (US, EE, GB, DE, etc.). Required for vendors when the organisation's `vendor.create` requires it (as shipped it does: `vendor_name` and `country`); read `get_onboarding(action="get_support", support_type="import_vendors")` for the organisation's list | Reject if missing where required, or invalid |
 | Payment terms | If payment_terms_code provided, must exist in system (`query("payment_term", ...)`) | Ask the client: map it to an existing term or create the exact term they use (`payment_term.create`). Never substitute NET30 or another default |
 | Duplicate names | Flag exact name matches for review | May be intentional (branches) |
 | Phone format | If phone provided, normalize format | Clean but don't reject |
@@ -98,5 +98,8 @@ For every import, follow this sequence:
 2. **Review errors**: Fix any validation failures
 3. **Review warnings**: Decide whether to proceed with warnings
 4. **Import**: `manage_imports(action="<type>", records=[...], legal_entity_id=ID)`
+   - `pending_approval` in the answer: nothing is imported yet. The organisation's import review holds it (by default, an import carrying vendor or employee bank details) until an owner or admin approves; do not resend it
+   - `idempotent_replay: true`: an identical import was sent before (at any time; the saved answer does not expire), so this one imported nothing and reports the first run's counts. Pass a new `idempotency_key` to run the same records again on purpose
+   - `refused: true` with `reason_code: "invalid_payload"` and no `import_id`: no record passed and every failure was a field error (an import of 50 records or fewer, not transactions or opening balances); nothing was written. Fix the fields and rows the message names and send it again
 5. **Verify**: Check imported count matches expected count
 6. **Spot check**: Query a few records to confirm data integrity

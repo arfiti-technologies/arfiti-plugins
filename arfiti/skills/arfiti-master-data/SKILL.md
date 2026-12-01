@@ -265,7 +265,9 @@ create a vendor; the register check is about identity.
      `get_submissions(action="history", workflow_id=<id>)`: do not submit
      again. `executing` is still being carried out; read it again later.
      `execution_unknown` means the process ended before recording the
-     outcome: read the vendor list back. If the vendor is there, it was
+     outcome, or the operation reported an error after the ledger had
+     recorded changes under the workflow (or the ledger could not be read to
+     tell): read the vendor list back. If the vendor is there, it was
      created. If you cannot tell, return `failed` with `reason: outcome
      unknown, workflow <id> is execution_unknown` and the `workflow_id`, so
      the caller has a person check the evidence instead of creating it

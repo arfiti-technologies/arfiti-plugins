@@ -267,7 +267,7 @@ submit(object_type="payment_batch", operation="approve", data=JSON.stringify({
 // Returns: { batch_id, status: "approved", approved_by, approved_at }
 ```
 
-**Separation of duties:** The approver must be a **different user** than the submitter. Self-approval returns an error.
+**Separation of duties:** The approver must be a **different user** than the submitter while another eligible approver exists; then self-approval is refused. Deciding the batch's approval task, the workflow engine answers "Another eligible approver must approve your submission" (what a person normally sees); when `payment_batch.approve` itself runs for a batch its approver submitted while another admin or approving-role user is active (for example a batch with no approval workflow), the executor answers "Cannot approve your own submission (separation of duties)". A sole eligible approver may approve their own batch.
 
 ```javascript
 submit(object_type="payment_batch", operation="reject", data=JSON.stringify({
@@ -679,13 +679,18 @@ query("vendor_bank_account", filters={
 // If no default bank account, create one first
 submit(object_type="vendor_bank_account", operation="create", data=JSON.stringify({
   master_vendor_id: 153,
+  legal_entity_id: 9,
+  payment_method: "sepa",
+  account_holder_name: "Arvutitark OU",
   account_nickname: "Arvutitark EUR Account",
   bank_name: "Swedbank",
   iban: "EE382200221020145685",
   swift_code: "HABAEE2X",
-  currency: "EUR",
-  is_default_payments: true
+  currency_code: "EUR",
+  is_default: true
 }))
+// Returns status "pending" with a workflow_id: a new vendor bank account waits
+// for an owner or admin by default. The batch cannot use it until it is approved.
 ```
 
 ---

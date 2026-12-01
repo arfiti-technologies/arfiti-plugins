@@ -11,7 +11,7 @@ This guide explains how to manage employees in the AI-Native ERP system.
 Employees are the people who work for your organization. The workflow system ensures proper HR authorization, audit trails, and risk-based approvals for all employee operations.
 
 **What you can do:**
-- Create new employees with bank accounts, addresses, and dimensions
+- Create new employees with addresses and dimensions (bank accounts are added with the separate `employee_bank_account` workflow)
 - Update employee information (promotions, transfers, manager changes)
 - Query employee data (single employee, search/filter)
 - Terminate employees (soft delete) or remove test data (hard delete)
@@ -104,7 +104,7 @@ All rules (register, types, required fields, transactions, filters, import, merg
 - `legal_entity_ids=[a,b]` → **REJECTED** ("employee attaches to one entity — pass legal_entity_id (singular)").
 - `is_global=false` + neither ID → **REJECTED** ("legal_entity_id is required when is_global=False"). Pre-Batch C this silently produced a master-only employee — was Bug 7.
 
-Per-employee dependent payloads (`employee_dimensions`, `employee_bank_accounts`, `employee_vendor_mappings`) all attach to the single entity row. See GUIDE_MSEO_PATTERN.md for the full contract.
+Per-employee dependent payloads (`employee_dimensions`, `employee_vendor_mappings`) all attach to the single entity row. Bank accounts are not part of the employee payload: `employee.create` and `employee.update` never save bank details. `employee.create` refuses `employee_bank_accounts`; `employee.update` also refuses its aliases `bank_accounts` / `bank_details` (`employee.create` accepts those two names without an error and saves nothing from them). Leave bank details out of the employee payload and use `employee_bank_account.create` / `.update` / `.delete`. See GUIDE_MSEO_PATTERN.md for the full contract.
 
 ### Entity Assignment Fields (employees table)
 
@@ -171,6 +171,8 @@ workflow when the employee already exists. Both write the same rows. Setting
 ### Employee Bank Accounts (employee_bank_accounts table)
 
 Secure storage for employee payment account details (payroll, reimbursements).
+
+**How to write one:** only through `submit(object_type="employee_bank_account", operation="create"|"update"|"delete", ...)`, after the employee exists; `employee.create` / `employee.update` never save bank details (`employee_bank_accounts` is refused). In the shipped definitions (migration 944) every new account and every removal waits for an owner or admin, and so does an update that sets `is_default`, `is_active` or a deposit allocation field (`deposit_allocation_type`, `deposit_amount`, `deposit_percentage`, `deposit_order`): the answer is `status: "pending"` with a `workflow_id`, and the account exists or changes once a person approves it. Report it as awaiting approval and do not resubmit. A nickname, holder or metadata change runs at once. An organisation can change this in its own definitions. The update cannot change the IBAN, account or routing number (such fields are dropped without an error): a new bank is a new account. Full reference: the bank-accounts-management resource.
 
 **Required:**
 - `payment_method` (enum, default: ach) - Type of payment
@@ -378,6 +380,7 @@ submit(object_type="employee", operation="create", data='{...}')
   "legal_entity_id": 13,
   "job_title": "Software Engineer",
   "department": "Engineering",
+  "cost_center": "ENG-001",
   "employment_type": "full_time"
 }
 ```
@@ -398,36 +401,30 @@ Assign a reporting manager using their global employee ID:
   "legal_entity_id": 13,
   "job_title": "Junior Developer",
   "department": "Engineering",
+  "cost_center": "ENG-001",
   "manager_global_employee_id": "EMP-000005"
 }
 ```
 
 ### Employee with Bank Account (Direct Deposit)
 
-For payroll direct deposit:
+For payroll direct deposit, create the employee first (without bank details:
+`employee.create` refuses `employee_bank_accounts`), then add the account with
+its own workflow. It waits for an owner or admin by default (`status: "pending"`):
 
-```json
-{
-  "first_name": "Michael",
-  "last_name": "Johnson",
-  "work_email": "mjohnson@company.com",
-  "hire_date": "2025-01-20",
-  "legal_entity_id": 13,
-  "job_title": "Accountant",
-  "department": "Finance",
-  "employee_bank_accounts": [
-    {
-      "legal_entity_id": 13,
-      "account_nickname": "Payroll Direct Deposit",
-      "bank_name": "Chase Bank",
-      "routing_number": "021000021",
-      "account_number": "1234567890",
-      "account_type": "checking",
-      "usage_type": "payroll",
-      "is_default": true
-    }
-  ]
-}
+```javascript
+submit(object_type="employee_bank_account", operation="create", data=JSON.stringify({
+  employee_id: 123,          // the created employee
+  legal_entity_id: 13,
+  usage_type: "payroll",
+  account_holder_name: "Michael Johnson",
+  account_nickname: "Payroll Direct Deposit",
+  bank_name: "Chase Bank",
+  routing_number: "021000021",
+  account_number: "1234567890",
+  account_type: "checking",
+  is_default: true
+}))
 ```
 
 ### Employee with Address
@@ -443,6 +440,7 @@ Include home or work addresses:
   "legal_entity_id": 13,
   "job_title": "HR Coordinator",
   "department": "Human Resources",
+  "cost_center": "HR-001",
   "date_of_birth": "1990-05-15",
   "gender": "female",
   "nationality": "USA",
@@ -480,6 +478,7 @@ Tag employees with location, cost center, or project:
   "legal_entity_id": 13,
   "job_title": "Marketing Manager",
   "department": "Marketing",
+  "cost_center": "MKT-001",
   "employee_dimensions": [
     { "dimension_value_id": 35 },
     { "dimension_value_id": 42 }
@@ -503,6 +502,7 @@ For contractors paid through the vendor system (1099 tracking):
   "legal_entity_id": 13,
   "job_title": "Consultant",
   "department": "IT",
+  "cost_center": "IT-001",
   "employment_type": "contractor",
   "vendor_mappings": [
     {
@@ -530,6 +530,7 @@ Store integration IDs and custom attributes:
   "legal_entity_id": 13,
   "job_title": "Operations Manager",
   "department": "Operations",
+  "cost_center": "OPS-001",
   "metadata": {
     "workday_id": "WD-12345",
     "badge_number": "BADGE-789",
@@ -601,7 +602,7 @@ Manager hierarchy is automatically rebuilt when managers change.
 
 ### Managing Related Data (Action Pattern)
 
-For addresses, bank accounts, dimensions, and vendor mappings, use the `_action` field:
+For addresses, dimensions, and vendor mappings, use the `_action` field (bank accounts are not managed here: see Add Bank Account below):
 
 | Action | When to Use | Required Fields |
 |--------|-------------|-----------------|
@@ -611,23 +612,22 @@ For addresses, bank accounts, dimensions, and vendor mappings, use the `_action`
 
 #### Add Bank Account
 
-```json
-{
-  "global_employee_id": "EMP-000001",
-  "employee_bank_accounts": [
-    {
-      "_action": "add",
-      "legal_entity_id": 13,
-      "account_nickname": "Secondary Account",
-      "bank_name": "Wells Fargo",
-      "routing_number": "121000248",
-      "account_number": "9876543210",
-      "account_type": "savings",
-      "usage_type": "payroll",
-      "is_default": false
-    }
-  ]
-}
+`employee.update` refuses `employee_bank_accounts`. Use the dedicated workflow
+(waits for an owner or admin by default):
+
+```javascript
+submit(object_type="employee_bank_account", operation="create", data=JSON.stringify({
+  employee_id: 123,
+  legal_entity_id: 13,
+  usage_type: "payroll",
+  account_holder_name: "Jane Smith",
+  account_nickname: "Secondary Account",
+  bank_name: "Wells Fargo",
+  routing_number: "121000248",
+  account_number: "9876543210",
+  account_type: "savings",
+  is_default: false
+}))
 ```
 
 #### Update Address
@@ -648,16 +648,12 @@ For addresses, bank accounts, dimensions, and vendor mappings, use the `_action`
 
 #### Delete Bank Account
 
-```json
-{
-  "global_employee_id": "EMP-000001",
-  "employee_bank_accounts": [
-    {
-      "_action": "delete",
-      "id": 789
-    }
-  ]
-}
+```javascript
+submit(object_type="employee_bank_account", operation="delete", data=JSON.stringify({
+  employee_bank_account_id: 789,
+  deletion_reason: "Employee closed the account"
+}))
+// Waits for an owner or admin by default (status "pending").
 ```
 
 #### Add Dimension
@@ -838,6 +834,17 @@ For importing multiple employees at once:
 - CSV file uploads
 - Validate before import (dry-run mode)
 - Handle duplicates automatically (skip, update, or error)
+
+**Review and replay.** An import goes through one review, the organisation's
+`import_batch.review` workflow (shipped by migration 942, editable). By default
+it is green and runs at once; it is yellow, and waits for an owner or admin as
+one item, only when the records carry payee bank details (`bank_*` fields).
+The answer then says `pending_approval` and no row is written until a person
+approves it; tell the user it is waiting, do not resend it, and do not strip the
+bank columns unless the user asks. An identical repeat (same records and
+options) returns the first answer with `idempotent_replay: true` and imports
+nothing; pass a new `idempotency_key` to run the same records again on purpose.
+Full rules: the bulk-import resource.
 
 ### Import Workflow
 
@@ -1076,63 +1083,58 @@ Transfer employee to different legal entity with new role:
 
 ### Add Direct Deposit
 
-After employee provides bank details:
+After employee provides bank details (one `employee_bank_account.create`; it
+waits for an owner or admin by default, `status: "pending"`):
 
-```json
-{
-  "global_employee_id": "EMP-000001",
-  "employee_bank_accounts": [
-    {
-      "_action": "add",
-      "legal_entity_id": 13,
-      "account_nickname": "Payroll",
-      "bank_name": "Chase",
-      "routing_number": "021000021",
-      "account_number": "1234567890",
-      "account_type": "checking",
-      "usage_type": "payroll",
-      "is_default": true
-    }
-  ]
-}
+```javascript
+submit(object_type="employee_bank_account", operation="create", data=JSON.stringify({
+  employee_id: 123,
+  legal_entity_id: 13,
+  usage_type: "payroll",
+  account_holder_name: "Jane Smith",
+  account_nickname: "Payroll",
+  bank_name: "Chase",
+  routing_number: "021000021",
+  account_number: "1234567890",
+  account_type: "checking",
+  is_default: true
+}))
 ```
 
 ### Configure Split Deposit
 
-Set up multiple bank accounts with different allocations:
+Set up multiple bank accounts with different allocations, one
+`employee_bank_account.create` per account (each waits for approval by default):
 
-```json
-{
-  "global_employee_id": "EMP-000001",
-  "employee_bank_accounts": [
-    {
-      "_action": "add",
-      "legal_entity_id": 13,
-      "account_nickname": "Savings - $500",
-      "bank_name": "Chase",
-      "routing_number": "021000021",
-      "account_number": "1111111111",
-      "account_type": "savings",
-      "usage_type": "payroll",
-      "deposit_allocation_type": "amount",
-      "deposit_amount": 500.00,
-      "deposit_order": 1
-    },
-    {
-      "_action": "add",
-      "legal_entity_id": 13,
-      "account_nickname": "Checking - Remainder",
-      "bank_name": "Chase",
-      "routing_number": "021000021",
-      "account_number": "2222222222",
-      "account_type": "checking",
-      "usage_type": "payroll",
-      "deposit_allocation_type": "remainder",
-      "deposit_order": 2,
-      "is_default": true
-    }
-  ]
-}
+```javascript
+submit(object_type="employee_bank_account", operation="create", data=JSON.stringify({
+  employee_id: 123,
+  legal_entity_id: 13,
+  usage_type: "payroll",
+  account_holder_name: "Jane Smith",
+  account_nickname: "Savings - $500",
+  bank_name: "Chase",
+  routing_number: "021000021",
+  account_number: "1111111111",
+  account_type: "savings",
+  deposit_allocation_type: "amount",
+  deposit_amount: 500.00,
+  deposit_order: 1
+}))
+submit(object_type="employee_bank_account", operation="create", data=JSON.stringify({
+  employee_id: 123,
+  legal_entity_id: 13,
+  usage_type: "payroll",
+  account_holder_name: "Jane Smith",
+  account_nickname: "Checking - Remainder",
+  bank_name: "Chase",
+  routing_number: "021000021",
+  account_number: "2222222222",
+  account_type: "checking",
+  deposit_allocation_type: "remainder",
+  deposit_order: 2,
+  is_default: true
+}))
 ```
 
 ### Employee Resignation

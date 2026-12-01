@@ -123,7 +123,7 @@ Check if onboarding waves completed the infrastructure:
 manage_onboarding(action="get_summary")
 ```
 
-If pending tasks remain, run waves: `manage_onboarding(action="run_wave")` — repeat until accounting/infrastructure tasks complete. If `run_wave` answers `choices_not_confirmed`, the person has not yet confirmed the onboarding choices: show them the read-back `start` returned (`get_onboarding(action="check_status")` repeats it as `choices_waiting_confirmation`), wait for their reply, and record it with `manage_onboarding(action="confirm_choices", confirmation_token=..., person_reply="<their words>")` before the next wave. Never confirm on their behalf: the waves build the ledger from those choices, and the record is how a reviewer sees what the person agreed to.
+If pending tasks remain, run waves: `manage_onboarding(action="run_wave")` — repeat until accounting/infrastructure tasks complete. If `run_wave` answers `choices_not_confirmed`, the person has not yet confirmed the onboarding choices: show them the read-back `start` returned (`get_onboarding(action="check_status")` repeats it as `choices_waiting_confirmation`), wait for their reply, and record it with `manage_onboarding(action="confirm_choices", confirmation_token=..., person_reply="<their words>")` before the next wave. If it answers `choices_confirmation_missing`, the setup has no confirmation record at all (saved before that step existed, or not by `start`): ask the person for their choices (`saved_choices` shows what is stored), call `start` again with their answers, show `read_back`, and record their yes with `confirm_choices`. Never confirm on their behalf: the waves build the ledger from those choices, and the record is how a reviewer sees what the person agreed to.
 
 ### Step 4: Create Bank Accounts
 
@@ -150,6 +150,10 @@ Guide the user through each data type sequentially. For each type:
 5. Fix any validation errors
 6. Import: `manage_imports(action="<type>", records=[...], legal_entity_id=ENTITY_ID)`
 7. For async imports (>50 records): monitor with `get_imports(action="status", import_id=...)`
+8. If the answer says `pending_approval`, nothing is imported yet: the organisation's import review holds it (by default, an import carrying vendor or employee bank details) until an owner or admin approves it. Say who decides and where; do not resend it or drop the bank details to get past the review unless the person asks
+9. An identical repeat (same records and options, no new `idempotency_key`) returns the first answer with `idempotent_replay: true` and imports nothing, however much later it is sent. To run the same records again on purpose, pass a new `idempotency_key`
+
+Required fields are the organisation's own: a vendor needs what its `vendor.create` definition requires (as shipped: `vendor_name` and `country`); `get_support` in step 2 reads that definition. When no record of a small import (50 or fewer, not transactions or opening balances) passes and every failure is a field error, the import is refused with nothing written (`refused: true`, `reason_code: "invalid_payload"`, no `import_id`); its message names the fields and rows to fix.
 
 **Import order** (dependencies matter):
 1. **Dimension types** (if using dimensions): departments, projects, cost centers

@@ -29,8 +29,10 @@ Tools: `query`, `get_entity`, `get_guidance`, `get_organization` (read:
    (`effect_outcome: "unknown"`, often with `failure_reason`) is not proof that
    nothing was saved: read the target back first. Changed: it took effect.
    Unchanged: act on `failure_reason` as for a definite refusal (new key), or
-   report it with its workflow id. The same key only replays the first answer;
-   never resubmit with an invented value. Configuration values are read with
+   report it with its workflow id. The same key never runs it again: it
+   answers with what the workflow has recorded since (the result, a definite
+   refusal, or the outcome an owner or admin recorded), or the same unknown
+   answer while nothing is recorded; never resubmit with an invented value. Configuration values are read with
    `query("config_setting", filters={"config_key": ..., "legal_entity_id": ...})`,
    not asked for.
 

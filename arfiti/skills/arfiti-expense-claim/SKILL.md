@@ -312,9 +312,13 @@ Every `submit` answer is one of five kinds (`GUIDE_WORKFLOW_MANAGEMENT.md`,
   with `failure_reason`): it does not prove nothing was saved. Read the
   affected rows first. Changed: it took effect. Unchanged: act on
   `failure_reason` as for a refusal, then submit with a new key. The same key
-  only replays the unknown answer. While the workflow is `executing` (being
-  carried out) or `execution_unknown` (the process ended before recording the
-  outcome), the answer is also `posting_unknown` with its `workflow_id`: read
+  never runs it again: it answers with what the workflow has recorded since
+  (the result, a definite refusal, or the outcome an owner or admin
+  recorded), or with the same unknown answer while nothing is recorded. While
+  the workflow is `executing` (being carried out) or `execution_unknown` (the
+  process ended before recording the outcome, or the operation reported an
+  error after the ledger had recorded changes under the workflow, or the
+  ledger could not be read to tell), the answer is also `posting_unknown` with its `workflow_id`: read
   `get_submissions(action="history", workflow_id=<id>)`, do not resubmit, and
   for `execution_unknown` check the records its evidence names or tell the
   employee the outcome needs checking.

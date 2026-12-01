@@ -12,7 +12,7 @@ Show me the current status of my ERP migration:
 3. For each phase, check actual progress:
    - **Phase 0 — Discovery**: Was a migration path chosen?
    - **Phase 1 — Foundation**: Are accounts, posting profiles, and bank accounts set up?
-   - **Phase 2 — Master Data**: How many vendors, customers, items, employees imported?
+   - **Phase 2 — Master Data**: How many vendors, customers, items, employees imported? Is an import waiting for approval (`pending_approval`: by default an import with vendor or employee bank details waits for an owner or admin, and nothing of it is imported until then)? Count records with `query`, not from an import's answer: an identical import sent again replays the first answer (`idempotent_replay: true`) and imports nothing
    - **Phase 3 — Opening Balances**: Is the trial balance posted and balanced? Are subledger records created?
    - **Phase 4 — Gap Period**: Are transactions posted for the gap period (if applicable)?
    - **Phase 5 — Verification**: Do all reports balance?
