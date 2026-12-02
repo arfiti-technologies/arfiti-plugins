@@ -48,7 +48,7 @@ fields are left empty. Rules: **dot** decimals (2 places), flags `TRUE`/`FALSE`,
 header;14276473;;2026;6;1;;;;…                       ← general part (reg;submitter;year;month;type)
 KMD6;TRUE;TRUE;FALSE;FALSE;910.00;;…;80.33;;…        ← version;noSales;noPurchases;sumSales;sumPurch;<26 body values>
 A;2345678;Nimi;887766385;10.07.2025;1000.00;24;1000.00;1000.00;;… ← salesAnnex saleLine (KMD INF A)
-B;3456789;Nimi;448826649;07.07.2025;1220.00;220.00;110.00;12;;…   ← purchasesAnnex purchaseLine (KMD INF B)
+B;3456789;Nimi;448826649;07.07.2025;1220.00;;110.00;12;;…         ← purchasesAnnex purchaseLine (KMD INF B)
 ```
 
 In this example the A row's 8th field (`invoiceSumForRate`, KMD INF A column 8) and the
@@ -56,6 +56,8 @@ B row's 7th field (`vatSum`, KMD INF B column 7) are filled. EMTA's KMD INF inst
 (07.2025) reserve both columns for taxable persons using cash accounting for VAT; an
 accrual-basis entity leaves them empty, and `generate_kmd.py` refuses them unless the
 input sets `cash_accounting: true` (part B special code 11, partial deduction, excepted).
+EMTA itself rejects a filled column 7 from an accrual-basis entity with rule INFB4_KMK
+(seen on its training environment, 2026-11-26).
 
 The 26 body values are the `declarationBody` elements in XSD sequence order (omitting the
 obsolete `selfSupply20`/`selfSupply9`): transactions24, transactions22, transactions20,

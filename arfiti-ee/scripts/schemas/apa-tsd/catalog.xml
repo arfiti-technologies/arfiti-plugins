@@ -1,0 +1,6 @@
+<?xml version="1.0"?>
+<!-- Resolves the XBRL 2003 schema URLs to the local copies, so validation runs offline. -->
+<catalog xmlns="urn:oasis:names:tc:entity:xmlns:xml:catalog">
+  <rewriteURI uriStartString="http://www.xbrl.org/2003/" rewritePrefix="xbrl/2003/"/>
+  <rewriteSystem systemIdStartString="http://www.xbrl.org/2003/" rewritePrefix="xbrl/2003/"/>
+</catalog>

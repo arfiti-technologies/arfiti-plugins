@@ -1,0 +1,69 @@
+{
+  "_comment": "Input JSON for scripts/generate_tsd_apa.py — the data-based (APA) TSD payments file in XBRL GL, for taxation periods from 10/2026. One element of payments[] = one payment record. Monetary values are decimals (EUR). See skills/estonian-payroll/references/apa-tsd-format.md.",
+
+  "regcode": "12345678",
+  "_comment_regcode": "Business Register code of the paying legal entity (the taxpayer).",
+
+  "creator": "Mari Maasikas",
+  "_comment_creator": "Name of the person generating the file (gl-bus:creator).",
+
+  "source_application": "Arfiti ERP",
+
+  "created_at": null,
+  "_comment_created_at": "Optional ISO datetime of file creation; default now. Drives creationDate, the context instant and the default uniqueID.",
+
+  "file_id": null,
+  "_comment_file_id": "Optional uniqueID of the file; default '<regcode>-<YYYY-MM-DD>T<HH:MM:SS>:<ms>'.",
+
+  "taxation_period": null,
+  "_comment_taxation_period": "Optional 'YYYY-MM'. Default: the month of the payment dates. Required only for a file that holds cancellations alone (they carry no date). Every payment_date must fall in this month.",
+
+  "payments": [
+    {
+      "line_id": "Payroll-9-E134",
+      "_comment_line_id": "Unique per taxpayer, taxation month and section (KR_XBRL_VALJAMAKSED_2). Keep it stable: modify (M) and cancel (T) refer to it.",
+
+      "action": "R",
+      "_comment_action": "R = add (default), M = modify (resend the whole payment, same line_id), T = cancel (only line_id and action are used).",
+
+      "section": "EE0201001",
+      "_comment_section": "EE0201001 payments (default) or EE0201002 benefits/allowances. EE0201003 special social tax is not supported yet.",
+
+      "payment_type_code": "10",
+      "_comment_payment_type_code": "EMTA payment type (väljamakse liik): 10 salary, 21 board fee, … — the external_code of the employee_compensation payment_classification_slug.",
+
+      "payment_date": "2026-11-02",
+      "_comment_payment_date": "Date the money was paid (gl-cor:documentDate). Its month is the taxation period.",
+
+      "calculation_date": "2026-10-31",
+      "_comment_calculation_date": "Payroll calculation date (TSD01); may not be later than payment_date (KR_YLD_25).",
+
+      "recipient_code": "40001010020",
+      "recipient_code_type": "ISIKUKOOD",
+      "recipient_country": "EE",
+      "_comment_recipient": "recipient_code_type ISIKUKOOD (default): personal code, digits only, written as identifierCode '<recipient_country><code>' (country default EE, also for a non-resident with an Estonian code). MRR_KOOD: the code EMTA issued to a foreigner without an Estonian code, written as issued; do not set recipient_country.",
+
+      "residency": "resident",
+      "_comment_residency": "Required on R and M payments: resident or non_resident, from the employee's tax-filing data. The generator refuses a payment without it and never assumes resident; it must fit the payment type (KR_VM_03/04) and tax_residency_country. Not written to the file.",
+
+      "tax_residency_country": null,
+      "a1_country": null,
+      "work_country": null,
+      "_comment_countries": "Optional ISO 3166 alpha-2 country roles. tax_residency_country (RR_MAKSURESIDENTSUSE_RIIK): a non-resident's country of tax residence, must match EMTA's register. a1_country (RR_A1): country of the A1/E101 social security certificate; requires work_country (RR_TOOKOHA_ASUKOHT). Work abroad needs a1_country EE; an Estonian A1 cannot have work_country EE. What a payment type allows per A1 variant is in schemas/apa-tsd/payment_types.json (EMTA's payment-type matrix).",
+
+      "gross": 900.00,
+      "social_tax_base": 900.00,
+      "social_tax": 297.00,
+      "pension": 18.00,
+      "unemployment_employee": 14.40,
+      "unemployment_employer": 7.20,
+      "income_tax": 36.87,
+      "_comment_amounts": "Omit or 0 a tax that does not apply (e.g. no unemployment premiums on a board fee). income_tax = (gross − pension − unemployment_employee − Σ tax_free_items) × 22%.",
+
+      "tax_free_items": [
+        {"code": "610", "amount": 700.00}
+      ],
+      "_comment_tax_free_items": "Required on R and M payments: the exemptions the person applied for, or [] for none; the generator refuses a payment without the key and never assumes the basic exemption. Written as measurables MVT_<code>. 610 = general basic exemption (max 700 EUR per person per month across the file)."
+    }
+  ]
+}

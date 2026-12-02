@@ -1,0 +1,3 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Placeholder: EMTA's APA TSD schemas import this namespace but use none of its elements. -->
+<schema xmlns="http://www.w3.org/2001/XMLSchema" targetNamespace="http://www.xbrl.org/int/gl/ext/2015-03-25" elementFormDefault="qualified"/>

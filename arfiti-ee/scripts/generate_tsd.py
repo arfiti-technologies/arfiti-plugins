@@ -117,6 +117,9 @@ def validate(data: Dict[str, Any]) -> List[str]:
             ppfx = f"{prefix}.payments[{j}]"
             if not p.get("payment_type_code"):
                 errors.append(f"{ppfx}: payment_type_code (c1020_ValiKood) is required")
+            if not isinstance(p.get("tax_free_items"), list):
+                errors.append(f"{ppfx}: tax_free_items is required: the exemptions the person applied "
+                              "for, or [] for none (the basic exemption is never assumed)")
             if D(p.get("gross")) <= 0:
                 errors.append(f"{ppfx}: gross (c1030_Summa) must be > 0")
 
@@ -129,9 +132,12 @@ def validate(data: Dict[str, Any]) -> List[str]:
                     f"{fmt(stb * SOCIAL_TAX_RATE)} by more than {TOLERANCE}"
                 )
 
-            # Cross-check: income_tax = (gross − combined_kp − Σmvt amounts) × 22%
+            # Cross-check: income_tax = (gross − pension − unemployment_employee − Σmvt) × 22%.
+            # c1110_Kp (`combined_kp`) is the funded pension only; the employee
+            # unemployment premium (c1130_Tk) is withheld separately and is also
+            # deducted before income tax.
             gross = D(p.get("gross", 0))
-            kp = D(p.get("combined_kp", 0))
+            kp = D(p.get("combined_kp", 0)) + D(p.get("unemployment_employee", 0))
             exempt_total = sum((D(m.get("amount", 0)) for m in (p.get("tax_free_items") or [])), Decimal("0"))
             expected_tm = (gross - kp - exempt_total) * INCOME_TAX_RATE
             if expected_tm < 0:
@@ -164,6 +170,9 @@ def validate(data: Dict[str, Any]) -> List[str]:
                 errors.append(f"{ppfx}: country_of_residence (c2020_RiikKood) is required for non-resident persons")
             if not p.get("payment_type_code"):
                 errors.append(f"{ppfx}: payment_type_code (c2030_ValiKood) is required")
+            if not isinstance(p.get("tax_free_items"), list):
+                errors.append(f"{ppfx}: tax_free_items is required: the exemptions the person applied "
+                              "for, or [] for none (never assumed)")
             if D(p.get("gross")) <= 0:
                 errors.append(f"{ppfx}: gross (c2040_Summa) must be > 0")
 
@@ -220,7 +229,7 @@ def _render_vm(payment: Dict[str, Any], indent: str) -> List[str]:
     _emit_decimal("c1080_KuumVah", payment.get("monthly_rate_already_taxed"), inner, out)
     _emit_decimal("c1090_KuumSuur", payment.get("minimum_obligation_increase"), inner, out)
     _emit_decimal("c1100_Sm", payment.get("social_tax"), inner, out)
-    _emit_decimal("c1110_Kp", payment.get("combined_kp"), inner, out)  # pension + unemp_employee combined
+    _emit_decimal("c1110_Kp", payment.get("combined_kp"), inner, out)  # funded pension only
     _emit_decimal("c1120_Tkvm", payment.get("unemployment_base"), inner, out)
     _emit_decimal("c1130_Tk", payment.get("unemployment_employee"), inner, out)
     _emit_decimal("c1140_Ttk", payment.get("unemployment_employer"), inner, out)

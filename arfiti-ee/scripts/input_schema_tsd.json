@@ -28,14 +28,14 @@
           "social_tax_base": 1500.00,
           "social_tax": 495.00,
           "combined_kp": 30.00,
-          "_comment_combined_kp": "c1110_Kp = pension (II pillar) + employee unemployment insurance combined. e-MTA reports them as one number.",
+          "_comment_combined_kp": "c1110_Kp = funded pension (II pillar) only. The employee unemployment premium is c1130_Tk (unemployment_employee); income tax is computed after deducting both.",
           "unemployment_base": 0.00,
           "unemployment_employee": 0.00,
           "unemployment_employer": 0.00,
           "income_tax": 169.40,
           "tax_free_items": [
             {
-              "_comment_tax_free": "c1150_TuliKood codes: 610=basic exemption, 620=mandatory pension contribution deducted, 630=employee unemployment deducted. See references/tsd-codes.md.",
+              "_comment_tax_free": "Required on every payment (Annex 1 and Annex 2): the exemptions the person applied for, or [] for none; the generator refuses a payment without the key and never assumes the basic exemption. c1150_TuliKood codes: 610=basic exemption, 620=mandatory pension contribution deducted, 630=employee unemployment deducted. See references/tsd-codes.md.",
               "code": "610",
               "amount": 700.00
             }

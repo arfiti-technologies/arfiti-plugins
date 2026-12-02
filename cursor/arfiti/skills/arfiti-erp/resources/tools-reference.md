@@ -592,7 +592,7 @@ manage_connectors(action, connector_id?, legal_entity_id?, bank_account_id?, ...
 
 Read actions (`get_connectors`): `fx_quote`, `get`
 
-Write actions (`manage_connectors`): `activate`, `process_bank_lines`, `register`, `sync_accounting_data`, `sync_bank_statements`, `sync_card_transactions`, `sync_cards`, `sync_exchange_rates`
+Write actions (`manage_connectors`): `activate`, `deactivate`, `process_bank_lines`, `register`, `sync_accounting_data`, `sync_bank_statements`, `sync_card_transactions`, `sync_cards`, `sync_exchange_rates`
 
 > **`action="register"` requires write permission** AND a `legal_entity_id` within the caller's entity scope. Read-only callers or callers scoped to a different entity are rejected before any credential is stored.
 
@@ -606,6 +606,9 @@ manage_connectors("register", legal_entity_id=9, connector_code="revolut_main",
 manage_connectors("sync_bank_statements", connector_id="uuid",
     bank_account_id=10, entity_id=9, from_date="2026-01-01", to_date="2026-01-31")
 manage_connectors("sync_exchange_rates", mode="latest")
+manage_connectors("deactivate", connector_id="uuid")
+// An e-invoicing connection (rik_einvoice) ends the company's RIK contract first;
+// RIK refuses while the contract still waits for the company's confirmation.
 ```
 
 ### get_agents() / manage_agents()

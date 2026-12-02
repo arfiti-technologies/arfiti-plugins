@@ -41,7 +41,7 @@ Prepares the monthly Estonian VAT return (KMD) for e-MTA from your Arfiti ledger
 
 ## Payroll and the TSD declaration
 
-Estonian payroll for Arfiti legal entities: gross-to-net calculation with income tax, social tax, unemployment insurance, funded pension and voluntary deductions, submitted to the ERP, and generation of the monthly TSD declaration XML for e-MTA from an approved payroll run. The XML is produced by a deterministic script against the official e-MTA schema, and you upload it yourself.
+Estonian payroll for Arfiti legal entities: gross-to-net calculation with income tax, social tax, unemployment insurance, funded pension and voluntary deductions, submitted to the ERP, and generation of the monthly TSD declaration XML for e-MTA from an approved payroll run. The XML is produced by a deterministic script; from the 10/2026 taxation period the file is checked against EMTA's bundled XSDs, while the older-format file is checked for arithmetic only and first meets a schema at e-MTA's upload. Missing employee tax data (residency, pensioner status, exemption, payment type) stops the command with a list; nothing is assumed. The tax settlement bill to EMTA is shown to you and posted only after your yes. You upload the file yourself, or send it over X-tee where the server is connected.
 
 | Command | What it does |
 | --- | --- |
@@ -74,7 +74,7 @@ Full year-end bookkeeping for Estonian companies (OÜ and AS) in Arfiti, for bus
 
 ## What it runs and sends
 
-The plugin contains skills, commands and helper scripts under `scripts/`. The scripts use only the Python standard library and open no network connection. Data is read from and submitted to your Arfiti organisation through the connector; anything you upload to a government portal you upload yourself. The plugin sends data only to the Arfiti MCP server over the authenticated connector and runs no code of its own that contacts any other service. The only files the scripts write are the outputs named below.
+The plugin contains skills, commands and helper scripts under `scripts/`. The scripts use only the Python standard library and open no network connection. Data is read from and submitted to your Arfiti organisation through the connector; anything you upload to a government portal you upload yourself. The plugin sends data only to the Arfiti MCP server over the authenticated connector and runs no code of its own that contacts any other service. The only files the scripts write are the outputs named below; the validators write none.
 
 ### VAT return (KMD) and EC Sales List
 
@@ -82,8 +82,10 @@ The plugin contains skills, commands and helper scripts under `scripts/`. The sc
 
 ### Payroll and the TSD declaration
 
-- `generate_tsd.py` reads the JSON file you pass with `--input`, validates it, and writes one file, `TSD_<year><month>_<regcode>.xml`, to the folder you pass with `--output` (default: the current folder). It prints a tax summary to the terminal.
-- `input_schema_tsd.json` describes the input and is not executed.
+- `generate_tsd_apa.py` (taxation periods from 10/2026) reads the JSON file you pass with `--input`, checks it against the EMTA business rules a file can break on its own (it refuses a payment without a stated residency or exemption list), and writes one file, `APA_TSD_<regcode>_<year>-<month>.xml` — the data-based (XBRL GL) payments file e-MTA imports — to the folder you pass with `--output`. It prints the tax totals to the terminal.
+- `validate_tsd_apa.py` checks the files you name against EMTA's XSDs by running your local `xmllint` with `--nonet` and the schemas bundled in `scripts/schemas/apa-tsd/`. It writes nothing and prints valid/invalid per file.
+- `generate_tsd.py` (earlier periods, annexes 3–8 and INF1) reads the JSON file you pass with `--input`, checks the required fields and the tax arithmetic (it bundles no XSD and does no schema check), and writes one file, `TSD_<year><month>_<regcode>.xml`, to the folder you pass with `--output` (default: the current folder). It prints a tax summary to the terminal.
+- `input_schema_tsd_apa.json` and `input_schema_tsd.json` describe the inputs and are not executed. `test_generate_tsd_apa.py` and `fixtures/` are the generator's tests.
 
 ### Annual report and XBRL
 

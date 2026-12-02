@@ -1,0 +1,1399 @@
+{
+ "_source": "EMTA APA TSD payment-type matrix 'APA_TSD_valjamakseliikide maatrikstabel_20251118.xlsx', sheet 'Väljamakseliigid v.a laevapere', natural-person rows (https://ncfailid.emta.ee/s/TiG3ajyNdETfLK4).",
+ "_meaning": {
+  "variant": "A1 certificate of the payment: none (column 'A1 tõendi riik' = EI), EE (Estonian A1), foreign (another country's A1)",
+  "recipient": "resident (R_1) or non_resident (MR_1)",
+  "work_country": "RR_TOOKOHA_ASUKOHT expected: none, EE, foreign",
+  "social_tax_rate / income_tax_rate": "null = the tax does not apply to this payment type",
+  "unemployment / pension / tax_free_income": "whether TSD_TK+TSD_TTK / TSD_KP / MVT_610|650 may be declared",
+  "treaty_rate_allowed": "a tax-treaty rate may replace income_tax_rate"
+ },
+ "types": {
+  "10": {
+   "none": {
+    "name": "palgatulu residendile",
+    "recipient": "resident",
+    "work_country": "none",
+    "social_tax_rate": 0.33,
+    "unemployment": true,
+    "pension": true,
+    "income_tax_rate": 0.22,
+    "treaty_rate_allowed": false,
+    "tax_free_income": true,
+    "legacy_code": "10"
+   },
+   "EE": {
+    "name": "palgatulu residendile",
+    "recipient": "resident",
+    "work_country": "foreign",
+    "social_tax_rate": 0.33,
+    "unemployment": true,
+    "pension": true,
+    "income_tax_rate": null,
+    "treaty_rate_allowed": false,
+    "tax_free_income": false,
+    "legacy_code": "11"
+   },
+   "foreign": {
+    "name": "palgatulu residendile",
+    "recipient": "resident",
+    "work_country": "EE",
+    "social_tax_rate": null,
+    "unemployment": false,
+    "pension": false,
+    "income_tax_rate": 0.22,
+    "treaty_rate_allowed": false,
+    "tax_free_income": true,
+    "legacy_code": "12"
+   }
+  },
+  "13": {
+   "none": {
+    "name": "kõrgete ametiisikute palgatulu residendile",
+    "recipient": "resident",
+    "work_country": "none",
+    "social_tax_rate": 0.33,
+    "unemployment": false,
+    "pension": true,
+    "income_tax_rate": 0.22,
+    "treaty_rate_allowed": false,
+    "tax_free_income": true,
+    "legacy_code": "13"
+   }
+  },
+  "14": {
+   "none": {
+    "name": "toetus residendist töötajale lapse sünni puhul tulumaksuvaba piirmäära ulatuses",
+    "recipient": "resident",
+    "work_country": "none",
+    "social_tax_rate": 0.33,
+    "unemployment": true,
+    "pension": true,
+    "income_tax_rate": null,
+    "treaty_rate_allowed": false,
+    "tax_free_income": false,
+    "legacy_code": "14"
+   }
+  },
+  "15": {
+   "none": {
+    "name": "seaduse või muu õigusakti alusel töö tegemise eest makstud tasu residendile",
+    "recipient": "resident",
+    "work_country": "none",
+    "social_tax_rate": 0.33,
+    "unemployment": false,
+    "pension": true,
+    "income_tax_rate": 0.22,
+    "treaty_rate_allowed": false,
+    "tax_free_income": true,
+    "legacy_code": "15"
+   }
+  },
+  "16": {
+   "none": {
+    "name": "muu väljamakse residendist töötajale ja ametnikule, mida maksustatakse ainult TM",
+    "recipient": "resident",
+    "work_country": "none",
+    "social_tax_rate": null,
+    "unemployment": false,
+    "pension": false,
+    "income_tax_rate": 0.22,
+    "treaty_rate_allowed": false,
+    "tax_free_income": true,
+    "legacy_code": "16"
+   }
+  },
+  "17": {
+   "none": {
+    "name": "VÕS lepingu alusel makstud töö- või teenustasu residendile",
+    "recipient": "resident",
+    "work_country": "none",
+    "social_tax_rate": 0.33,
+    "unemployment": true,
+    "pension": true,
+    "income_tax_rate": 0.22,
+    "treaty_rate_allowed": false,
+    "tax_free_income": true,
+    "legacy_code": "17"
+   },
+   "EE": {
+    "name": "VÕS lepingu alusel makstud töö- või teenustasu residendile",
+    "recipient": "resident",
+    "work_country": "foreign",
+    "social_tax_rate": 0.33,
+    "unemployment": true,
+    "pension": true,
+    "income_tax_rate": null,
+    "treaty_rate_allowed": false,
+    "tax_free_income": false,
+    "legacy_code": "19"
+   },
+   "foreign": {
+    "name": "VÕS lepingu alusel makstud töö- või teenustasu residendile",
+    "recipient": "resident",
+    "work_country": "EE",
+    "social_tax_rate": null,
+    "unemployment": false,
+    "pension": false,
+    "income_tax_rate": 0.22,
+    "treaty_rate_allowed": false,
+    "tax_free_income": true,
+    "legacy_code": "20"
+   }
+  },
+  "18": {
+   "none": {
+    "name": "füüsilise isiku poolt VÕS lepingu alusel makstud töö- või teenustasu residendile",
+    "recipient": "resident",
+    "work_country": "none",
+    "social_tax_rate": 0.33,
+    "unemployment": true,
+    "pension": true,
+    "income_tax_rate": null,
+    "treaty_rate_allowed": false,
+    "tax_free_income": false,
+    "legacy_code": "18"
+   }
+  },
+  "21": {
+   "none": {
+    "name": "juriidilise isiku juhtimis- või kontrollorgani liikme tasu residendile",
+    "recipient": "resident",
+    "work_country": "none",
+    "social_tax_rate": 0.33,
+    "unemployment": false,
+    "pension": true,
+    "income_tax_rate": 0.22,
+    "treaty_rate_allowed": false,
+    "tax_free_income": true,
+    "legacy_code": "21"
+   },
+   "EE": {
+    "name": "juriidilise isiku juhtimis- või kontrollorgani liikme tasu residendile",
+    "recipient": "resident",
+    "work_country": "foreign",
+    "social_tax_rate": 0.33,
+    "unemployment": false,
+    "pension": true,
+    "income_tax_rate": null,
+    "treaty_rate_allowed": false,
+    "tax_free_income": false,
+    "legacy_code": "22"
+   },
+   "foreign": {
+    "name": "juriidilise isiku juhtimis- või kontrollorgani liikme tasu residendile",
+    "recipient": "resident",
+    "work_country": "EE",
+    "social_tax_rate": null,
+    "unemployment": false,
+    "pension": false,
+    "income_tax_rate": 0.22,
+    "treaty_rate_allowed": false,
+    "tax_free_income": true,
+    "legacy_code": "23"
+   }
+  },
+  "24": {
+   "none": {
+    "name": "tööandja makstud haigushüvitis residendist töötajale",
+    "recipient": "resident",
+    "work_country": "foreign",
+    "social_tax_rate": null,
+    "unemployment": false,
+    "pension": false,
+    "income_tax_rate": 0.22,
+    "treaty_rate_allowed": false,
+    "tax_free_income": true,
+    "legacy_code": "24"
+   }
+  },
+  "25": {
+   "none": {
+    "name": "töötaja või ametniku eest tasutud III samba või PEPP-i lepingu sissemakse residendile",
+    "recipient": "resident",
+    "work_country": "none",
+    "social_tax_rate": 0.33,
+    "unemployment": true,
+    "pension": true,
+    "income_tax_rate": 0.22,
+    "treaty_rate_allowed": false,
+    "tax_free_income": true,
+    "legacy_code": "25"
+   },
+   "EE": {
+    "name": "töötaja või ametniku eest tasutud III samba või PEPP-i lepingu sissemakse residendile",
+    "recipient": "resident",
+    "work_country": "foreign",
+    "social_tax_rate": 0.33,
+    "unemployment": true,
+    "pension": true,
+    "income_tax_rate": null,
+    "treaty_rate_allowed": false,
+    "tax_free_income": false,
+    "legacy_code": "26"
+   },
+   "foreign": {
+    "name": "töötaja või ametniku eest tasutud III samba või PEPP-i lepingu sissemakse residendile",
+    "recipient": "resident",
+    "work_country": "EE",
+    "social_tax_rate": null,
+    "unemployment": false,
+    "pension": false,
+    "income_tax_rate": 0.22,
+    "treaty_rate_allowed": false,
+    "tax_free_income": true,
+    "legacy_code": "27"
+   }
+  },
+  "28": {
+   "none": {
+    "name": "kõrgete ametiisikute eest tasutud III samba või PEPP-i lepingu sissemakse residendile",
+    "recipient": "resident",
+    "work_country": "none",
+    "social_tax_rate": 0.33,
+    "unemployment": false,
+    "pension": true,
+    "income_tax_rate": 0.22,
+    "treaty_rate_allowed": false,
+    "tax_free_income": true,
+    "legacy_code": "28"
+   }
+  },
+  "29": {
+   "none": {
+    "name": "juriidilise isiku juhtimis- või kontrollorgani liikme eest tasutud III samba või PEPP-i lepingu sissemakse residendile",
+    "recipient": "resident",
+    "work_country": "none",
+    "social_tax_rate": 0.33,
+    "unemployment": false,
+    "pension": true,
+    "income_tax_rate": 0.22,
+    "treaty_rate_allowed": false,
+    "tax_free_income": true,
+    "legacy_code": "29"
+   },
+   "EE": {
+    "name": "juriidilise isiku juhtimis- või kontrollorgani liikme eest tasutud III samba või PEPP-i lepingu sissemakse residendile",
+    "recipient": "resident",
+    "work_country": "foreign",
+    "social_tax_rate": 0.33,
+    "unemployment": false,
+    "pension": true,
+    "income_tax_rate": null,
+    "treaty_rate_allowed": false,
+    "tax_free_income": false,
+    "legacy_code": "30"
+   },
+   "foreign": {
+    "name": "juriidilise isiku juhtimis- või kontrollorgani liikme eest tasutud III samba või PEPP-i lepingu sissemakse residendile",
+    "recipient": "resident",
+    "work_country": "EE",
+    "social_tax_rate": null,
+    "unemployment": false,
+    "pension": false,
+    "income_tax_rate": 0.22,
+    "treaty_rate_allowed": false,
+    "tax_free_income": true,
+    "legacy_code": "31"
+   }
+  },
+  "32": {
+   "none": {
+    "name": "tööõnnetus- või kutsehaigushüvitis residendile",
+    "recipient": "resident",
+    "work_country": "none",
+    "social_tax_rate": null,
+    "unemployment": false,
+    "pension": false,
+    "income_tax_rate": 0.22,
+    "treaty_rate_allowed": false,
+    "tax_free_income": true,
+    "legacy_code": "32"
+   }
+  },
+  "33": {
+   "none": {
+    "name": "töötajale töölepingu ülesütlemisel või ametnikule teenistusest vabastamisel makstud hüvitis residendile",
+    "recipient": "resident",
+    "work_country": "none",
+    "social_tax_rate": 0.33,
+    "unemployment": false,
+    "pension": true,
+    "income_tax_rate": 0.22,
+    "treaty_rate_allowed": false,
+    "tax_free_income": true,
+    "legacy_code": "33"
+   },
+   "EE": {
+    "name": "töötajale töölepingu ülesütlemisel või ametnikule teenistusest vabastamisel makstud hüvitis residendile",
+    "recipient": "resident",
+    "work_country": "foreign",
+    "social_tax_rate": 0.33,
+    "unemployment": false,
+    "pension": true,
+    "income_tax_rate": null,
+    "treaty_rate_allowed": false,
+    "tax_free_income": false,
+    "legacy_code": "34"
+   },
+   "foreign": {
+    "name": "töötajale töölepingu ülesütlemisel või ametnikule teenistusest vabastamisel makstud hüvitis residendile",
+    "recipient": "resident",
+    "work_country": "EE",
+    "social_tax_rate": null,
+    "unemployment": false,
+    "pension": false,
+    "income_tax_rate": 0.22,
+    "treaty_rate_allowed": false,
+    "tax_free_income": true,
+    "legacy_code": "35"
+   }
+  },
+  "36": {
+   "none": {
+    "name": "kõrgete riigiametnike esinduskulud residendile",
+    "recipient": "resident",
+    "work_country": "none",
+    "social_tax_rate": 0.33,
+    "unemployment": false,
+    "pension": true,
+    "income_tax_rate": null,
+    "treaty_rate_allowed": false,
+    "tax_free_income": false,
+    "legacy_code": "36"
+   }
+  },
+  "37": {
+   "none": {
+    "name": "töötasu väljamakse residendile, mida maksustatakse ainult sotsiaalmaksuga",
+    "recipient": "resident",
+    "work_country": "none",
+    "social_tax_rate": 0.33,
+    "unemployment": true,
+    "pension": true,
+    "income_tax_rate": null,
+    "treaty_rate_allowed": false,
+    "tax_free_income": false,
+    "legacy_code": "0"
+   }
+  },
+  "38": {
+   "none": {
+    "name": "VÕS lepingu alusel väljamakse residendile, mida maksustatakse ainult sotsiaalmaksuga",
+    "recipient": "resident",
+    "work_country": "none",
+    "social_tax_rate": 0.33,
+    "unemployment": true,
+    "pension": true,
+    "income_tax_rate": null,
+    "treaty_rate_allowed": false,
+    "tax_free_income": false,
+    "legacy_code": "0"
+   }
+  },
+  "40": {
+   "none": {
+    "name": "Tervisekassa makstud ajutise töövõimetuse hüvitis residendile",
+    "recipient": "resident",
+    "work_country": "none",
+    "social_tax_rate": null,
+    "unemployment": false,
+    "pension": false,
+    "income_tax_rate": 0.22,
+    "treaty_rate_allowed": false,
+    "tax_free_income": true,
+    "legacy_code": "40"
+   }
+  },
+  "41": {
+   "none": {
+    "name": "Töötukassa poolt makstav töötuskindlustushüvitis residendile",
+    "recipient": "resident",
+    "work_country": "none",
+    "social_tax_rate": 0.13,
+    "unemployment": false,
+    "pension": false,
+    "income_tax_rate": 0.22,
+    "treaty_rate_allowed": false,
+    "tax_free_income": true,
+    "legacy_code": "41"
+   }
+  },
+  "42": {
+   "none": {
+    "name": "Töötukassa kindlustushüvitis koondamisel residendile",
+    "recipient": "resident",
+    "work_country": "none",
+    "social_tax_rate": 0.33,
+    "unemployment": false,
+    "pension": true,
+    "income_tax_rate": 0.22,
+    "treaty_rate_allowed": false,
+    "tax_free_income": true,
+    "legacy_code": "42"
+   }
+  },
+  "43": {
+   "none": {
+    "name": "Töötukassa kindlustushüvitis tööandja maksejõuetusel residendile",
+    "recipient": "resident",
+    "work_country": "none",
+    "social_tax_rate": 0.33,
+    "unemployment": false,
+    "pension": true,
+    "income_tax_rate": 0.22,
+    "treaty_rate_allowed": false,
+    "tax_free_income": true,
+    "legacy_code": "43"
+   }
+  },
+  "44": {
+   "none": {
+    "name": "seaduse alusel Eesti pension residendile",
+    "recipient": "resident",
+    "work_country": "none",
+    "social_tax_rate": null,
+    "unemployment": false,
+    "pension": false,
+    "income_tax_rate": 0.22,
+    "treaty_rate_allowed": false,
+    "tax_free_income": true,
+    "legacy_code": "44"
+   }
+  },
+  "47": {
+   "none": {
+    "name": "investeerimisriskiga elukindlustuslepingu või PEPP-i lepingu alusel makstud summa residendile",
+    "recipient": "resident",
+    "work_country": "none",
+    "social_tax_rate": null,
+    "unemployment": false,
+    "pension": false,
+    "income_tax_rate": 0.22,
+    "treaty_rate_allowed": false,
+    "tax_free_income": true,
+    "legacy_code": "47"
+   }
+  },
+  "48": {
+   "none": {
+    "name": "kohustusliku kogumispensioni väljamakse residendile pensionieas",
+    "recipient": "resident",
+    "work_country": "none",
+    "social_tax_rate": null,
+    "unemployment": false,
+    "pension": false,
+    "income_tax_rate": 0.1,
+    "treaty_rate_allowed": false,
+    "tax_free_income": true,
+    "legacy_code": "48"
+   }
+  },
+  "49": {
+   "none": {
+    "name": "täiendava kogumispensioni või PEPP-i lepingu väljamakse residendile pensionieas",
+    "recipient": "resident",
+    "work_country": "none",
+    "social_tax_rate": null,
+    "unemployment": false,
+    "pension": false,
+    "income_tax_rate": 0.1,
+    "treaty_rate_allowed": false,
+    "tax_free_income": true,
+    "legacy_code": "49"
+   }
+  },
+  "50": {
+   "none": {
+    "name": "renditulu ning litsentsitasu residendile",
+    "recipient": "resident",
+    "work_country": "none",
+    "social_tax_rate": null,
+    "unemployment": false,
+    "pension": false,
+    "income_tax_rate": 0.22,
+    "treaty_rate_allowed": false,
+    "tax_free_income": true,
+    "legacy_code": "50"
+   }
+  },
+  "51": {
+   "none": {
+    "name": "residendist loovisikule ja spordiseaduse §-s 7 nimetatud isikule makstud lähetuskulude hüvitis ja päevaraha ning kolmanda isiku poolt makstud päevaraha, mis ületab piirmäära",
+    "recipient": "resident",
+    "work_country": "none",
+    "social_tax_rate": null,
+    "unemployment": false,
+    "pension": false,
+    "income_tax_rate": 0.22,
+    "treaty_rate_allowed": false,
+    "tax_free_income": true,
+    "legacy_code": "51"
+   }
+  },
+  "52": {
+   "none": {
+    "name": "välisteenistuse seaduse või avaliku teenistuse seaduse alusel makstav abikaasatasu residendile",
+    "recipient": "resident",
+    "work_country": "none",
+    "social_tax_rate": null,
+    "unemployment": true,
+    "pension": true,
+    "income_tax_rate": 0.22,
+    "treaty_rate_allowed": false,
+    "tax_free_income": true,
+    "legacy_code": "52"
+   }
+  },
+  "53": {
+   "none": {
+    "name": "perehüvitiste seaduse alusel makstav vanemahüvitis residendile",
+    "recipient": "resident",
+    "work_country": "none",
+    "social_tax_rate": null,
+    "unemployment": false,
+    "pension": false,
+    "income_tax_rate": 0.22,
+    "treaty_rate_allowed": false,
+    "tax_free_income": true,
+    "legacy_code": "53"
+   }
+  },
+  "54": {
+   "none": {
+    "name": "intressid residendile",
+    "recipient": "resident",
+    "work_country": "none",
+    "social_tax_rate": null,
+    "unemployment": false,
+    "pension": false,
+    "income_tax_rate": 0.22,
+    "treaty_rate_allowed": false,
+    "tax_free_income": true,
+    "legacy_code": "54"
+   }
+  },
+  "55": {
+   "none": {
+    "name": "muu tulu, k.a. stipendium, toetus, kultuuri., spordi- ja teaduspreemia, hasartmänguvõit residendile",
+    "recipient": "resident",
+    "work_country": "none",
+    "social_tax_rate": null,
+    "unemployment": false,
+    "pension": false,
+    "income_tax_rate": 0.22,
+    "treaty_rate_allowed": false,
+    "tax_free_income": true,
+    "legacy_code": "55"
+   }
+  },
+  "56": {
+   "none": {
+    "name": "põllumajandusmaa renditulu residendile",
+    "recipient": "resident",
+    "work_country": "none",
+    "social_tax_rate": null,
+    "unemployment": false,
+    "pension": false,
+    "income_tax_rate": 0.22,
+    "treaty_rate_allowed": false,
+    "tax_free_income": true,
+    "legacy_code": "56"
+   }
+  },
+  "57": {
+   "none": {
+    "name": "eluruumi üüritulu residendile",
+    "recipient": "resident",
+    "work_country": "none",
+    "social_tax_rate": null,
+    "unemployment": false,
+    "pension": false,
+    "income_tax_rate": 0.22,
+    "treaty_rate_allowed": false,
+    "tax_free_income": true,
+    "legacy_code": "57"
+   }
+  },
+  "58": {
+   "none": {
+    "name": "kohustusliku kogumispensioni väljamakse residendile enne pensioniiga",
+    "recipient": "resident",
+    "work_country": "none",
+    "social_tax_rate": null,
+    "unemployment": false,
+    "pension": false,
+    "income_tax_rate": 0.22,
+    "treaty_rate_allowed": false,
+    "tax_free_income": true,
+    "legacy_code": "58"
+   }
+  },
+  "59": {
+   "none": {
+    "name": "täiendava kogumispensioni või PEPP-i lepingu väljamakse residendile enne pensioniiga",
+    "recipient": "resident",
+    "work_country": "none",
+    "social_tax_rate": null,
+    "unemployment": false,
+    "pension": false,
+    "income_tax_rate": 0.22,
+    "treaty_rate_allowed": false,
+    "tax_free_income": true,
+    "legacy_code": "59"
+   }
+  },
+  "120": {
+   "none": {
+    "name": "palgatulu mitteresidendile",
+    "recipient": "non_resident",
+    "work_country": "none",
+    "social_tax_rate": 0.33,
+    "unemployment": true,
+    "pension": false,
+    "income_tax_rate": 0.22,
+    "treaty_rate_allowed": false,
+    "tax_free_income": true,
+    "legacy_code": "120"
+   },
+   "foreign": {
+    "name": "palgatulu mitteresidendile",
+    "recipient": "non_resident",
+    "work_country": "EE",
+    "social_tax_rate": null,
+    "unemployment": false,
+    "pension": false,
+    "income_tax_rate": 0.22,
+    "treaty_rate_allowed": false,
+    "tax_free_income": true,
+    "legacy_code": "121"
+   },
+   "EE": {
+    "name": "palgatulu mitteresidendile",
+    "recipient": "non_resident",
+    "work_country": "foreign",
+    "social_tax_rate": 0.33,
+    "unemployment": true,
+    "pension": false,
+    "income_tax_rate": null,
+    "treaty_rate_allowed": false,
+    "tax_free_income": false,
+    "legacy_code": "122"
+   }
+  },
+  "123": {
+   "none": {
+    "name": "VÕS lepingu alusel makstud töö- või teenustasu mitteresidendile",
+    "recipient": "non_resident",
+    "work_country": "none",
+    "social_tax_rate": 0.33,
+    "unemployment": true,
+    "pension": false,
+    "income_tax_rate": 0.22,
+    "treaty_rate_allowed": true,
+    "tax_free_income": true,
+    "legacy_code": "123"
+   },
+   "foreign": {
+    "name": "VÕS lepingu alusel makstud töö- või teenustasu mitteresidendile",
+    "recipient": "non_resident",
+    "work_country": "EE",
+    "social_tax_rate": null,
+    "unemployment": false,
+    "pension": false,
+    "income_tax_rate": 0.22,
+    "treaty_rate_allowed": true,
+    "tax_free_income": true,
+    "legacy_code": "124"
+   },
+   "EE": {
+    "name": "VÕS lepingu alusel makstud töö- või teenustasu mitteresidendile",
+    "recipient": "non_resident",
+    "work_country": "foreign",
+    "social_tax_rate": 0.33,
+    "unemployment": true,
+    "pension": false,
+    "income_tax_rate": null,
+    "treaty_rate_allowed": false,
+    "tax_free_income": false,
+    "legacy_code": "125"
+   }
+  },
+  "126": {
+   "none": {
+    "name": "ametniku avalikus teenistuses töötamisest saadud tasu mitteresidendile",
+    "recipient": "non_resident",
+    "work_country": "none",
+    "social_tax_rate": 0.33,
+    "unemployment": true,
+    "pension": false,
+    "income_tax_rate": 0.22,
+    "treaty_rate_allowed": false,
+    "tax_free_income": true,
+    "legacy_code": "126"
+   },
+   "foreign": {
+    "name": "ametniku avalikus teenistuses töötamisest saadud tasu mitteresidendile",
+    "recipient": "non_resident",
+    "work_country": "EE",
+    "social_tax_rate": null,
+    "unemployment": false,
+    "pension": false,
+    "income_tax_rate": 0.22,
+    "treaty_rate_allowed": false,
+    "tax_free_income": true,
+    "legacy_code": "127"
+   },
+   "EE": {
+    "name": "ametniku avalikus teenistuses töötamisest saadud tasu mitteresidendile",
+    "recipient": "non_resident",
+    "work_country": "foreign",
+    "social_tax_rate": 0.33,
+    "unemployment": true,
+    "pension": false,
+    "income_tax_rate": null,
+    "treaty_rate_allowed": false,
+    "tax_free_income": false,
+    "legacy_code": "128"
+   }
+  },
+  "129": {
+   "none": {
+    "name": "tööandja makstud haigushüvitis mitteresidendist töötajale",
+    "recipient": "non_resident",
+    "work_country": "none",
+    "social_tax_rate": null,
+    "unemployment": false,
+    "pension": false,
+    "income_tax_rate": 0.22,
+    "treaty_rate_allowed": false,
+    "tax_free_income": true,
+    "legacy_code": "129"
+   }
+  },
+  "130": {
+   "none": {
+    "name": "tööandja haigushüvitis mitteresidendist ametnikule",
+    "recipient": "non_resident",
+    "work_country": "none",
+    "social_tax_rate": null,
+    "unemployment": false,
+    "pension": false,
+    "income_tax_rate": 0.22,
+    "treaty_rate_allowed": false,
+    "tax_free_income": true,
+    "legacy_code": "130"
+   }
+  },
+  "131": {
+   "none": {
+    "name": "tööõnnetus- või kutsehaigushüvitis mitteresidendile",
+    "recipient": "non_resident",
+    "work_country": "none",
+    "social_tax_rate": null,
+    "unemployment": false,
+    "pension": false,
+    "income_tax_rate": 0.22,
+    "treaty_rate_allowed": false,
+    "tax_free_income": true,
+    "legacy_code": "131"
+   }
+  },
+  "132": {
+   "none": {
+    "name": "töötaja eest tasutud III samba või PEPP-i lepingu sissemakse mitteresidendile",
+    "recipient": "non_resident",
+    "work_country": "none",
+    "social_tax_rate": 0.33,
+    "unemployment": true,
+    "pension": false,
+    "income_tax_rate": 0.22,
+    "treaty_rate_allowed": false,
+    "tax_free_income": true,
+    "legacy_code": "132"
+   },
+   "foreign": {
+    "name": "töötaja eest tasutud III samba või PEPP-i lepingu sissemakse mitteresidendile",
+    "recipient": "non_resident",
+    "work_country": "EE",
+    "social_tax_rate": null,
+    "unemployment": false,
+    "pension": false,
+    "income_tax_rate": 0.22,
+    "treaty_rate_allowed": false,
+    "tax_free_income": true,
+    "legacy_code": "133"
+   },
+   "EE": {
+    "name": "töötaja eest tasutud III samba või PEPP-i lepingu sissemakse mitteresidendile",
+    "recipient": "non_resident",
+    "work_country": "foreign",
+    "social_tax_rate": 0.33,
+    "unemployment": true,
+    "pension": false,
+    "income_tax_rate": null,
+    "treaty_rate_allowed": false,
+    "tax_free_income": false,
+    "legacy_code": "134"
+   }
+  },
+  "135": {
+   "none": {
+    "name": "ametniku eest tasutud III samba või PEPP-i lepingu sissemakse mitteresidendile",
+    "recipient": "non_resident",
+    "work_country": "none",
+    "social_tax_rate": 0.33,
+    "unemployment": true,
+    "pension": false,
+    "income_tax_rate": 0.22,
+    "treaty_rate_allowed": false,
+    "tax_free_income": true,
+    "legacy_code": "135"
+   },
+   "EE": {
+    "name": "ametniku eest tasutud III samba või PEPP-i lepingu sissemakse mitteresidendile",
+    "recipient": "non_resident",
+    "work_country": "foreign",
+    "social_tax_rate": 0.33,
+    "unemployment": true,
+    "pension": false,
+    "income_tax_rate": null,
+    "treaty_rate_allowed": false,
+    "tax_free_income": false,
+    "legacy_code": "137"
+   }
+  },
+  "138": {
+   "none": {
+    "name": "töölepingu ülesütlemisel töötajale makstav hüvitis mitteresidendile",
+    "recipient": "non_resident",
+    "work_country": "none",
+    "social_tax_rate": 0.33,
+    "unemployment": false,
+    "pension": false,
+    "income_tax_rate": 0.22,
+    "treaty_rate_allowed": false,
+    "tax_free_income": true,
+    "legacy_code": "138"
+   },
+   "foreign": {
+    "name": "töölepingu ülesütlemisel töötajale makstav hüvitis mitteresidendile",
+    "recipient": "non_resident",
+    "work_country": "EE",
+    "social_tax_rate": null,
+    "unemployment": false,
+    "pension": false,
+    "income_tax_rate": 0.22,
+    "treaty_rate_allowed": false,
+    "tax_free_income": true,
+    "legacy_code": "139"
+   },
+   "EE": {
+    "name": "töölepingu ülesütlemisel töötajale makstav hüvitis mitteresidendile",
+    "recipient": "non_resident",
+    "work_country": "foreign",
+    "social_tax_rate": 0.33,
+    "unemployment": false,
+    "pension": false,
+    "income_tax_rate": null,
+    "treaty_rate_allowed": false,
+    "tax_free_income": false,
+    "legacy_code": "140"
+   }
+  },
+  "141": {
+   "none": {
+    "name": "teenistusest vabastamisel ametnikule makstav hüvitis mitteresidendile",
+    "recipient": "non_resident",
+    "work_country": "none",
+    "social_tax_rate": 0.33,
+    "unemployment": false,
+    "pension": false,
+    "income_tax_rate": 0.22,
+    "treaty_rate_allowed": false,
+    "tax_free_income": true,
+    "legacy_code": "141"
+   },
+   "foreign": {
+    "name": "teenistusest vabastamisel ametnikule makstav hüvitis mitteresidendile",
+    "recipient": "non_resident",
+    "work_country": "EE",
+    "social_tax_rate": null,
+    "unemployment": false,
+    "pension": false,
+    "income_tax_rate": 0.22,
+    "treaty_rate_allowed": false,
+    "tax_free_income": true,
+    "legacy_code": "142"
+   },
+   "EE": {
+    "name": "teenistusest vabastamisel ametnikule makstav hüvitis mitteresidendile",
+    "recipient": "non_resident",
+    "work_country": "foreign",
+    "social_tax_rate": 0.33,
+    "unemployment": false,
+    "pension": false,
+    "income_tax_rate": null,
+    "treaty_rate_allowed": false,
+    "tax_free_income": false,
+    "legacy_code": "143"
+   }
+  },
+  "144": {
+   "none": {
+    "name": "teadlase töötasu mitteresidendile",
+    "recipient": "non_resident",
+    "work_country": "none",
+    "social_tax_rate": 0.33,
+    "unemployment": true,
+    "pension": false,
+    "income_tax_rate": 0.22,
+    "treaty_rate_allowed": true,
+    "tax_free_income": true,
+    "legacy_code": "144"
+   },
+   "foreign": {
+    "name": "teadlase töötasu mitteresidendile",
+    "recipient": "non_resident",
+    "work_country": "EE",
+    "social_tax_rate": null,
+    "unemployment": false,
+    "pension": false,
+    "income_tax_rate": 0.22,
+    "treaty_rate_allowed": true,
+    "tax_free_income": true,
+    "legacy_code": "145"
+   },
+   "EE": {
+    "name": "teadlase töötasu mitteresidendile",
+    "recipient": "non_resident",
+    "work_country": "foreign",
+    "social_tax_rate": 0.33,
+    "unemployment": true,
+    "pension": false,
+    "income_tax_rate": null,
+    "treaty_rate_allowed": false,
+    "tax_free_income": false,
+    "legacy_code": "146"
+   }
+  },
+  "147": {
+   "none": {
+    "name": "töötasu rahvusvahelises õhu- või mereveos mitteresidendile",
+    "recipient": "non_resident",
+    "work_country": "none",
+    "social_tax_rate": 0.33,
+    "unemployment": true,
+    "pension": false,
+    "income_tax_rate": 0.22,
+    "treaty_rate_allowed": true,
+    "tax_free_income": true,
+    "legacy_code": "147"
+   },
+   "foreign": {
+    "name": "töötasu rahvusvahelises õhu- või mereveos mitteresidendile",
+    "recipient": "non_resident",
+    "work_country": "EE",
+    "social_tax_rate": null,
+    "unemployment": false,
+    "pension": false,
+    "income_tax_rate": 0.22,
+    "treaty_rate_allowed": true,
+    "tax_free_income": true,
+    "legacy_code": "148"
+   },
+   "EE": {
+    "name": "töötasu rahvusvahelises õhu- või mereveos mitteresidendile",
+    "recipient": "non_resident",
+    "work_country": "foreign",
+    "social_tax_rate": 0.33,
+    "unemployment": true,
+    "pension": false,
+    "income_tax_rate": null,
+    "treaty_rate_allowed": false,
+    "tax_free_income": false,
+    "legacy_code": "149"
+   }
+  },
+  "150": {
+   "none": {
+    "name": "sportlase ja meelelahutaja esinemise tasu mitteresidendile",
+    "recipient": "non_resident",
+    "work_country": "none",
+    "social_tax_rate": 0.33,
+    "unemployment": true,
+    "pension": false,
+    "income_tax_rate": 0.1,
+    "treaty_rate_allowed": true,
+    "tax_free_income": true,
+    "legacy_code": "150"
+   },
+   "foreign": {
+    "name": "sportlase ja meelelahutaja esinemise tasu mitteresidendile",
+    "recipient": "non_resident",
+    "work_country": "EE",
+    "social_tax_rate": null,
+    "unemployment": false,
+    "pension": false,
+    "income_tax_rate": 0.1,
+    "treaty_rate_allowed": true,
+    "tax_free_income": true,
+    "legacy_code": "151"
+   },
+   "EE": {
+    "name": "sportlase ja meelelahutaja esinemise tasu mitteresidendile",
+    "recipient": "non_resident",
+    "work_country": "foreign",
+    "social_tax_rate": 0.33,
+    "unemployment": true,
+    "pension": false,
+    "income_tax_rate": null,
+    "treaty_rate_allowed": false,
+    "tax_free_income": false,
+    "legacy_code": "154"
+   }
+  },
+  "152": {
+   "none": {
+    "name": "sportlase ja meelelahutaja Eestis toimunud tegevuse eest makstav tasu mitteresidendile",
+    "recipient": "non_resident",
+    "work_country": "none",
+    "social_tax_rate": 0.33,
+    "unemployment": true,
+    "pension": false,
+    "income_tax_rate": 0.1,
+    "treaty_rate_allowed": true,
+    "tax_free_income": true,
+    "legacy_code": "152"
+   },
+   "foreign": {
+    "name": "sportlase ja meelelahutaja Eestis toimunud tegevuse eest makstav tasu mitteresidendile",
+    "recipient": "non_resident",
+    "work_country": "EE",
+    "social_tax_rate": null,
+    "unemployment": false,
+    "pension": false,
+    "income_tax_rate": 0.1,
+    "treaty_rate_allowed": true,
+    "tax_free_income": true,
+    "legacy_code": "153"
+   }
+  },
+  "156": {
+   "none": {
+    "name": "juriidilise isiku juhtimis- või kontrollorgani liikme tasu mitteresidendile",
+    "recipient": "non_resident",
+    "work_country": "none",
+    "social_tax_rate": 0.33,
+    "unemployment": false,
+    "pension": false,
+    "income_tax_rate": 0.22,
+    "treaty_rate_allowed": false,
+    "tax_free_income": true,
+    "legacy_code": "156"
+   },
+   "foreign": {
+    "name": "juriidilise isiku juhtimis- või kontrollorgani liikme tasu mitteresidendile",
+    "recipient": "non_resident",
+    "work_country": "none",
+    "social_tax_rate": null,
+    "unemployment": false,
+    "pension": false,
+    "income_tax_rate": 0.22,
+    "treaty_rate_allowed": false,
+    "tax_free_income": true,
+    "legacy_code": "157"
+   }
+  },
+  "158": {
+   "none": {
+    "name": "juriidilise isiku juhtimis- või kontrollorgani liikme eest tasutud III samba või PEPP-i lepingu sissemakse mitteresidendile",
+    "recipient": "non_resident",
+    "work_country": "none",
+    "social_tax_rate": 0.33,
+    "unemployment": false,
+    "pension": false,
+    "income_tax_rate": 0.22,
+    "treaty_rate_allowed": false,
+    "tax_free_income": true,
+    "legacy_code": "158"
+   },
+   "foreign": {
+    "name": "juriidilise isiku juhtimis- või kontrollorgani liikme eest tasutud III samba või PEPP-i lepingu sissemakse mitteresidendile",
+    "recipient": "non_resident",
+    "work_country": "none",
+    "social_tax_rate": null,
+    "unemployment": false,
+    "pension": false,
+    "income_tax_rate": 0.22,
+    "treaty_rate_allowed": false,
+    "tax_free_income": true,
+    "legacy_code": "159"
+   }
+  },
+  "160": {
+   "none": {
+    "name": "kohustusliku kogumispensioni väljamakse mitteresidendile pensionieas",
+    "recipient": "non_resident",
+    "work_country": "none",
+    "social_tax_rate": null,
+    "unemployment": false,
+    "pension": false,
+    "income_tax_rate": 0.1,
+    "treaty_rate_allowed": true,
+    "tax_free_income": true,
+    "legacy_code": "160"
+   }
+  },
+  "162": {
+   "none": {
+    "name": "seaduse alusel Eesti pension mitteresidendile",
+    "recipient": "non_resident",
+    "work_country": "none",
+    "social_tax_rate": null,
+    "unemployment": false,
+    "pension": false,
+    "income_tax_rate": 0.22,
+    "treaty_rate_allowed": true,
+    "tax_free_income": true,
+    "legacy_code": "162"
+   }
+  },
+  "164": {
+   "none": {
+    "name": "tööandja pension ja muu sarnane väljamakse mitteresidendile",
+    "recipient": "non_resident",
+    "work_country": "none",
+    "social_tax_rate": 0.33,
+    "unemployment": true,
+    "pension": false,
+    "income_tax_rate": 0.22,
+    "treaty_rate_allowed": true,
+    "tax_free_income": true,
+    "legacy_code": "164"
+   },
+   "foreign": {
+    "name": "tööandja pension ja muu sarnane väljamakse mitteresidendile",
+    "recipient": "non_resident",
+    "work_country": "none",
+    "social_tax_rate": null,
+    "unemployment": false,
+    "pension": false,
+    "income_tax_rate": 0.22,
+    "treaty_rate_allowed": true,
+    "tax_free_income": true,
+    "legacy_code": "165"
+   }
+  },
+  "166": {
+   "none": {
+    "name": "avaliku teenistuse pension mitteresidendile",
+    "recipient": "non_resident",
+    "work_country": "none",
+    "social_tax_rate": null,
+    "unemployment": false,
+    "pension": false,
+    "income_tax_rate": 0.22,
+    "treaty_rate_allowed": true,
+    "tax_free_income": true,
+    "legacy_code": "166"
+   }
+  },
+  "167": {
+   "none": {
+    "name": "töötasu väljamakse mitteresidendile, mida maksustatakse ainult sotsiaalmaksuga",
+    "recipient": "non_resident",
+    "work_country": "none",
+    "social_tax_rate": 0.33,
+    "unemployment": true,
+    "pension": false,
+    "income_tax_rate": null,
+    "treaty_rate_allowed": false,
+    "tax_free_income": false,
+    "legacy_code": "0"
+   }
+  },
+  "168": {
+   "none": {
+    "name": "VÕS lepingu alusel väljamakse mitteresidendile, mida maksustatakse ainult sotsiaalmaksuga",
+    "recipient": "non_resident",
+    "work_country": "none",
+    "social_tax_rate": 0.33,
+    "unemployment": true,
+    "pension": false,
+    "income_tax_rate": null,
+    "treaty_rate_allowed": false,
+    "tax_free_income": false,
+    "legacy_code": "0"
+   }
+  },
+  "171": {
+   "none": {
+    "name": "Eesti kindlustusseltsi kindlustushüvitis mitteresidendile",
+    "recipient": "non_resident",
+    "work_country": "none",
+    "social_tax_rate": null,
+    "unemployment": false,
+    "pension": false,
+    "income_tax_rate": 0.22,
+    "treaty_rate_allowed": true,
+    "tax_free_income": true,
+    "legacy_code": "171"
+   }
+  },
+  "172": {
+   "none": {
+    "name": "investeerimisriskiga elukindlustuslepingu või PEPP-i lepingu alusel makstav summa mitteresidendile",
+    "recipient": "non_resident",
+    "work_country": "none",
+    "social_tax_rate": null,
+    "unemployment": false,
+    "pension": false,
+    "income_tax_rate": 0.22,
+    "treaty_rate_allowed": true,
+    "tax_free_income": true,
+    "legacy_code": "172"
+   }
+  },
+  "173": {
+   "none": {
+    "name": "Töötukassa poolt makstav töötuskindlustushüvitis mitteresidendile",
+    "recipient": "non_resident",
+    "work_country": "none",
+    "social_tax_rate": 0.13,
+    "unemployment": false,
+    "pension": false,
+    "income_tax_rate": 0.22,
+    "treaty_rate_allowed": true,
+    "tax_free_income": true,
+    "legacy_code": "173"
+   }
+  },
+  "174": {
+   "none": {
+    "name": "Töötukassa kindlustushüvitis koondamisel mitteresidendile",
+    "recipient": "non_resident",
+    "work_country": "none",
+    "social_tax_rate": 0.33,
+    "unemployment": false,
+    "pension": false,
+    "income_tax_rate": 0.22,
+    "treaty_rate_allowed": true,
+    "tax_free_income": true,
+    "legacy_code": "174"
+   }
+  },
+  "175": {
+   "none": {
+    "name": "Töötukassa kindlustushüvitis tööandja maksejõuetusel mitteresidendile",
+    "recipient": "non_resident",
+    "work_country": "none",
+    "social_tax_rate": 0.33,
+    "unemployment": false,
+    "pension": false,
+    "income_tax_rate": 0.22,
+    "treaty_rate_allowed": true,
+    "tax_free_income": true,
+    "legacy_code": "175"
+   }
+  },
+  "176": {
+   "none": {
+    "name": "Tervisekassa makstud ajutise töövõimetuse hüvitis mitteresidendile",
+    "recipient": "non_resident",
+    "work_country": "none",
+    "social_tax_rate": null,
+    "unemployment": false,
+    "pension": false,
+    "income_tax_rate": 0.22,
+    "treaty_rate_allowed": true,
+    "tax_free_income": true,
+    "legacy_code": "176"
+   }
+  },
+  "177": {
+   "none": {
+    "name": "välisteenistuse seaduse või avaliku teenistuse seaduse alusel makstav abikaasatasu mitteresidendile",
+    "recipient": "non_resident",
+    "work_country": "none",
+    "social_tax_rate": null,
+    "unemployment": true,
+    "pension": false,
+    "income_tax_rate": null,
+    "treaty_rate_allowed": false,
+    "tax_free_income": false,
+    "legacy_code": "177"
+   }
+  },
+  "178": {
+   "none": {
+    "name": "stipendium välisriigist mitteresidendist üliõpilasele",
+    "recipient": "non_resident",
+    "work_country": "none",
+    "social_tax_rate": null,
+    "unemployment": false,
+    "pension": false,
+    "income_tax_rate": 0.22,
+    "treaty_rate_allowed": true,
+    "tax_free_income": true,
+    "legacy_code": "178"
+   }
+  },
+  "179": {
+   "none": {
+    "name": "perehüvitiste seaduse alusel makstav vanemahüvitis mitteresidendile",
+    "recipient": "non_resident",
+    "work_country": "none",
+    "social_tax_rate": null,
+    "unemployment": false,
+    "pension": false,
+    "income_tax_rate": 0.22,
+    "treaty_rate_allowed": true,
+    "tax_free_income": true,
+    "legacy_code": "179"
+   }
+  },
+  "202": {
+   "none": {
+    "name": "kohustusliku kogumispensioni väljamakse mitteresidendile  enne pensioniiga",
+    "recipient": "non_resident",
+    "work_country": "none",
+    "social_tax_rate": null,
+    "unemployment": false,
+    "pension": false,
+    "income_tax_rate": 0.22,
+    "treaty_rate_allowed": true,
+    "tax_free_income": true,
+    "legacy_code": "202"
+   }
+  },
+  "203": {
+   "none": {
+    "name": "täiendava kogumispensioni või PEPP-i lepingu väljamakse mitteresidendile enne pensioniiga",
+    "recipient": "non_resident",
+    "work_country": "none",
+    "social_tax_rate": null,
+    "unemployment": false,
+    "pension": false,
+    "income_tax_rate": 0.22,
+    "treaty_rate_allowed": true,
+    "tax_free_income": true,
+    "legacy_code": "203"
+   }
+  },
+  "207": {
+   "none": {
+    "name": "täiendava kogumispensioni väljamakse mitteresidendile pensionieas",
+    "recipient": "non_resident",
+    "work_country": "none",
+    "social_tax_rate": null,
+    "unemployment": false,
+    "pension": false,
+    "income_tax_rate": 0.1,
+    "treaty_rate_allowed": true,
+    "tax_free_income": true,
+    "legacy_code": "207"
+   }
+  }
+ }
+}

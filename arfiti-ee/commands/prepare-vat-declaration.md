@@ -171,6 +171,15 @@ On success it writes:
 
 ## Phase 7 — File & confirm
 
+**Send directly (where the server is connected to EMTA over X-tee).** Generate the
+XML with the user's `submitter_person_code` (the person who will confirm it; ask,
+never guess), then `submit(object_type="tax_return", operation="transmit", data={"return_id": …, "xml_content":
+"<vatDeclaration_YYYYMM_{REGCODE}.xml>"})` and `submit(object_type="tax_return", operation="sync_status",
+data={"return_id": …})` until it answers. It always arrives as a **draft**; on
+`rejected`, fix the listed EMTA rules and send again. The user then confirms the
+draft in e-MTA and continues at step 3 below. If `transmit` says X-tee is not
+configured, upload instead:
+
 1. Log in to **e-MTA** (maasikas.emta.ee), Declarations → KMD, select the period.
 2. "Laadi fail" → upload `KMD_YYYYMM_{REGCODE}.csv` (or the XML — both carry the main
    form and the INF partners). If Form VD applies, file it separately.

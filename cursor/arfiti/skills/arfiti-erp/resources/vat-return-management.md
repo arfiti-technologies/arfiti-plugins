@@ -9,7 +9,7 @@ Tax returns capture the output of periodic tax compliance filings (VAT declarati
 | Aspect | Detail |
 |--------|--------|
 | **Entity type** | `tax_return` |
-| **Return types** | `vat_return`, `sales_tax`, `sales_tax_quarterly`, `gst`, `1099`, `w2`, `corporation_tax` |
+| **Return types** | A form code registered in the organisation's `tax_filing_forms` (country plugins register theirs at onboarding, e.g. `KMD`, `TSD`, `VAT100`). `tax_return.create` refuses any other code and lists the registered ones |
 | **Storage** | Structured JSONB in `return_data` field (jurisdiction-specific form data) |
 | **Status flow** | `draft` → `filed` → `accepted` / `rejected` → `amended` |
 | **XML generation** | On demand from stored JSONB (no file storage needed) |

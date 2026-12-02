@@ -1,0 +1,151 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xbrli:xbrl xmlns:xbrli="http://www.xbrl.org/2003/instance"
+    xmlns:xlink="http://www.w3.org/1999/xlink"
+    xmlns:xbrll="http://www.xbrl.org/2003/linkbase"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xmlns:gl-usk="http://www.xbrl.org/int/gl/usk/2015-03-25"
+    xmlns:gl-cor="http://www.xbrl.org/int/gl/cor/2015-03-25"
+    xmlns:gl-ext="http://www.xbrl.org/int/gl/ext/2015-03-25"
+    xmlns:iso639="http://www.xbrl.org/2005/iso639"
+    xmlns:iso4217="http://www.xbrl.org/2003/iso4217"
+    xmlns:gl-plt="http://www.xbrl.org/int/gl/plt/2015-03-25"
+    xmlns:gl-bus="http://www.xbrl.org/int/gl/bus/2015-03-25"
+    xmlns:gl-muc="http://www.xbrl.org/int/gl/muc/2015-03-25"
+    xsi:schemaLocation="http://www.xbrl.org/int/gl/plt/2015-03-25 https://www.xbrl.org/taxonomy/int/gl/2015-03-25/plt/case-c-b-m-u-t/gl-plt-all-2015-03-25.xsd">
+    <xbrll:schemaRef xlink:href="../plt/case-c-b-m-e/gl-plt-2015-03-25.xsd" xlink:arcrole="http://www.w3.org/1999/xlink/properties/linkbase" xlink:type="simple"/>
+    <xbrli:context id="now">
+        <xbrli:entity>
+            <xbrli:identifier scheme="http://www.ariregister.rik.ee">17266831</xbrli:identifier>
+        </xbrli:entity>
+        <xbrli:period>
+            <xbrli:instant>2026-11-02</xbrli:instant>
+        </xbrli:period>
+    </xbrli:context>
+    <xbrli:unit id="eur">
+        <xbrli:measure>iso4217:EUR</xbrli:measure>
+    </xbrli:unit>
+    <xbrli:unit id="NotUsed">
+        <xbrli:measure>pure</xbrli:measure>
+    </xbrli:unit>
+    <gl-cor:accountingEntries>
+        <gl-cor:documentInfo>
+            <gl-cor:entriesType contextRef="now">other</gl-cor:entriesType>
+            <gl-cor:uniqueID contextRef="now">17266831-2026-11-02T12:00:00:000</gl-cor:uniqueID>
+            <gl-cor:language contextRef="now">iso639:et</gl-cor:language>
+            <gl-cor:creationDate contextRef="now">2026-11-02</gl-cor:creationDate>
+            <gl-bus:creator contextRef="now">Test Accountant</gl-bus:creator>
+            <gl-cor:entriesComment contextRef="now">Andmepõhise aruandluse väljamaksete andmed MTA-le</gl-cor:entriesComment>
+            <gl-cor:periodCoveredStart contextRef="now">2026-11-01</gl-cor:periodCoveredStart>
+            <gl-cor:periodCoveredEnd contextRef="now">2026-11-30</gl-cor:periodCoveredEnd>
+            <gl-bus:sourceApplication contextRef="now">Arfiti ERP</gl-bus:sourceApplication>
+            <gl-muc:defaultCurrency contextRef="now">iso4217:eur</gl-muc:defaultCurrency>
+        </gl-cor:documentInfo>
+        <gl-cor:entityInformation>
+            <gl-bus:organizationIdentifiers>
+                <gl-bus:organizationIdentifier contextRef="now">17266831</gl-bus:organizationIdentifier>
+                <gl-bus:organizationDescription contextRef="now">ARIREGISTRIKOOD</gl-bus:organizationDescription>
+            </gl-bus:organizationIdentifiers>
+        </gl-cor:entityInformation>
+        <gl-cor:entryHeader>
+            <gl-cor:entryNumber contextRef="now">EE0201001</gl-cor:entryNumber>
+            <gl-cor:entryDetail>
+                <gl-cor:lineNumber contextRef="now">Payroll-9-E65</gl-cor:lineNumber>
+                <gl-cor:lineNumberCounter contextRef="now" unitRef="NotUsed">1</gl-cor:lineNumberCounter>
+                <gl-cor:account>
+                    <gl-cor:accountSub>
+                        <gl-cor:accountSubID contextRef="now">21</gl-cor:accountSubID>
+                        <gl-cor:accountSubType contextRef="now">VALJAMLIIK2023ap</gl-cor:accountSubType>
+                    </gl-cor:accountSub>
+                    <gl-cor:accountSub>
+                        <gl-cor:accountSubID contextRef="now">R</gl-cor:accountSubID>
+                        <gl-cor:accountSubType contextRef="now">TOIMINGUTYYP2023ap</gl-cor:accountSubType>
+                    </gl-cor:accountSub>
+                </gl-cor:account>
+                <gl-cor:amount contextRef="now" decimals="2" unitRef="eur">3069.07</gl-cor:amount>
+                <gl-cor:identifierReference>
+                    <gl-cor:identifierCode contextRef="now">EE30001010010</gl-cor:identifierCode>
+                    <gl-cor:identifierDescription contextRef="now">ISIKUKOOD</gl-cor:identifierDescription>
+                </gl-cor:identifierReference>
+                <gl-cor:documentDate contextRef="now">2026-11-02</gl-cor:documentDate>
+                <gl-bus:measurable>
+                    <gl-bus:measurableID contextRef="now">TSD01</gl-bus:measurableID>
+                    <gl-bus:measurableIDSchema contextRef="now">SYNDMUS2017ap</gl-bus:measurableIDSchema>
+                    <gl-bus:measurableStartDateTime contextRef="now">2026-10-31</gl-bus:measurableStartDateTime>
+                </gl-bus:measurable>
+                <gl-bus:measurable>
+                    <gl-bus:measurableDescription contextRef="now">MVT_610</gl-bus:measurableDescription>
+                    <gl-bus:measurableQuantity contextRef="now" decimals="2" unitRef="eur">700.00</gl-bus:measurableQuantity>
+                </gl-bus:measurable>
+                <gl-bus:measurable>
+                    <gl-bus:measurableDescription contextRef="now">TSD_SMVM</gl-bus:measurableDescription>
+                    <gl-bus:measurableQuantity contextRef="now" decimals="2" unitRef="eur">3069.07</gl-bus:measurableQuantity>
+                </gl-bus:measurable>
+                <gl-cor:taxes>
+                    <gl-cor:taxAmount contextRef="now" decimals="2" unitRef="eur">1012.79</gl-cor:taxAmount>
+                    <gl-cor:taxCode contextRef="now">TSD_SM</gl-cor:taxCode>
+                </gl-cor:taxes>
+                <gl-cor:taxes>
+                    <gl-cor:taxAmount contextRef="now" decimals="2" unitRef="eur">61.38</gl-cor:taxAmount>
+                    <gl-cor:taxCode contextRef="now">TSD_KP</gl-cor:taxCode>
+                </gl-cor:taxes>
+                <gl-cor:taxes>
+                    <gl-cor:taxAmount contextRef="now" decimals="2" unitRef="eur">507.69</gl-cor:taxAmount>
+                    <gl-cor:taxCode contextRef="now">TSD_KTM</gl-cor:taxCode>
+                </gl-cor:taxes>
+            </gl-cor:entryDetail>
+            <gl-cor:entryDetail>
+                <gl-cor:lineNumber contextRef="now">Payroll-9-E134</gl-cor:lineNumber>
+                <gl-cor:lineNumberCounter contextRef="now" unitRef="NotUsed">2</gl-cor:lineNumberCounter>
+                <gl-cor:account>
+                    <gl-cor:accountSub>
+                        <gl-cor:accountSubID contextRef="now">10</gl-cor:accountSubID>
+                        <gl-cor:accountSubType contextRef="now">VALJAMLIIK2023ap</gl-cor:accountSubType>
+                    </gl-cor:accountSub>
+                    <gl-cor:accountSub>
+                        <gl-cor:accountSubID contextRef="now">R</gl-cor:accountSubID>
+                        <gl-cor:accountSubType contextRef="now">TOIMINGUTYYP2023ap</gl-cor:accountSubType>
+                    </gl-cor:accountSub>
+                </gl-cor:account>
+                <gl-cor:amount contextRef="now" decimals="2" unitRef="eur">900.00</gl-cor:amount>
+                <gl-cor:identifierReference>
+                    <gl-cor:identifierCode contextRef="now">EE40001010020</gl-cor:identifierCode>
+                    <gl-cor:identifierDescription contextRef="now">ISIKUKOOD</gl-cor:identifierDescription>
+                </gl-cor:identifierReference>
+                <gl-cor:documentDate contextRef="now">2026-11-02</gl-cor:documentDate>
+                <gl-bus:measurable>
+                    <gl-bus:measurableID contextRef="now">TSD01</gl-bus:measurableID>
+                    <gl-bus:measurableIDSchema contextRef="now">SYNDMUS2017ap</gl-bus:measurableIDSchema>
+                    <gl-bus:measurableStartDateTime contextRef="now">2026-10-31</gl-bus:measurableStartDateTime>
+                </gl-bus:measurable>
+                <gl-bus:measurable>
+                    <gl-bus:measurableDescription contextRef="now">MVT_610</gl-bus:measurableDescription>
+                    <gl-bus:measurableQuantity contextRef="now" decimals="2" unitRef="eur">700.00</gl-bus:measurableQuantity>
+                </gl-bus:measurable>
+                <gl-bus:measurable>
+                    <gl-bus:measurableDescription contextRef="now">TSD_SMVM</gl-bus:measurableDescription>
+                    <gl-bus:measurableQuantity contextRef="now" decimals="2" unitRef="eur">900.00</gl-bus:measurableQuantity>
+                </gl-bus:measurable>
+                <gl-cor:taxes>
+                    <gl-cor:taxAmount contextRef="now" decimals="2" unitRef="eur">297.00</gl-cor:taxAmount>
+                    <gl-cor:taxCode contextRef="now">TSD_SM</gl-cor:taxCode>
+                </gl-cor:taxes>
+                <gl-cor:taxes>
+                    <gl-cor:taxAmount contextRef="now" decimals="2" unitRef="eur">18.00</gl-cor:taxAmount>
+                    <gl-cor:taxCode contextRef="now">TSD_KP</gl-cor:taxCode>
+                </gl-cor:taxes>
+                <gl-cor:taxes>
+                    <gl-cor:taxAmount contextRef="now" decimals="2" unitRef="eur">14.40</gl-cor:taxAmount>
+                    <gl-cor:taxCode contextRef="now">TSD_TK</gl-cor:taxCode>
+                </gl-cor:taxes>
+                <gl-cor:taxes>
+                    <gl-cor:taxAmount contextRef="now" decimals="2" unitRef="eur">7.20</gl-cor:taxAmount>
+                    <gl-cor:taxCode contextRef="now">TSD_TTK</gl-cor:taxCode>
+                </gl-cor:taxes>
+                <gl-cor:taxes>
+                    <gl-cor:taxAmount contextRef="now" decimals="2" unitRef="eur">36.87</gl-cor:taxAmount>
+                    <gl-cor:taxCode contextRef="now">TSD_KTM</gl-cor:taxCode>
+                </gl-cor:taxes>
+            </gl-cor:entryDetail>
+        </gl-cor:entryHeader>
+    </gl-cor:accountingEntries>
+</xbrli:xbrl>
