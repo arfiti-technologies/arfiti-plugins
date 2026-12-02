@@ -276,11 +276,21 @@ get_entity("card_program", id=1)
 
 ```javascript
 submit(object_type="card_program", operation="update", data=JSON.stringify({
-  card_program_id: 1,
+  program_id: 1,
   default_spending_limit: 7500.00,
-  blocked_mcc_codes: ["7995", "5933"]  // Add pawn shops to blocked
+  blocked_mcc_codes: ["7995", "5933"],  // Add pawn shops to blocked
+  gl_clearing_account_number: "2200"    // Optional — set or change the clearing account
 }))
 ```
+
+Updatable fields: `program_name`, `funding_bank_account_id`, `card_bank_account_id`,
+`credit_limit`, `default_spending_limit`, `default_spending_period`, `is_active`,
+`gl_clearing_account_number`, `allowed_mcc_codes`, `blocked_mcc_codes`,
+`allowed_countries`, `blocked_countries`. A field left out keeps its stored value.
+`gl_clearing_account_number` must be an active, non-header account in the program's
+own legal entity's chart; any other number is refused and nothing is written. Once a
+card of the program is linked to a journal, the funding account and the clearing
+account can no longer be changed.
 
 ### Deactivating a Card Program
 
