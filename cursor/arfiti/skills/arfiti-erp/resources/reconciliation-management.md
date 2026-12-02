@@ -315,6 +315,8 @@ After importing bank statement lines, trigger automated processing:
 manage_connectors(action="process_bank_lines", bank_account_id=5, legal_entity_id=9)
 ```
 
+`process_bank_lines` needs `accounting:write` or `banking:write`; a read-only key is refused before any agent event (AR-1599).
+
 ### What the Agent Does
 
 1. Reads unmatched statement lines for the bank account

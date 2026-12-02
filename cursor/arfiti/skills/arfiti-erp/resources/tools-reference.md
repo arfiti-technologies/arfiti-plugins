@@ -596,6 +596,8 @@ Write actions (`manage_connectors`): `activate`, `process_bank_lines`, `register
 
 > **`action="register"` requires write permission** AND a `legal_entity_id` within the caller's entity scope. Read-only callers or callers scoped to a different entity are rejected before any credential is stored.
 
+> **Who may run the syncs (AR-1599).** `sync_bank_statements`, `sync_card_transactions` and `process_bank_lines` write statement lines or hand them to the bank agent, which posts from them: they need `accounting:write` or `banking:write` (the bank-line floor). `sync_cards` and `sync_exchange_rates` need write authority (no domain permission applies). A read-only key, or a writer without the permission, is refused with `permission_denied` before any provider call, write or agent event. A caller limited to some legal entities is also refused a connector, bank account or card program of another entity. A scheduled bank sync runs as the person who saved the schedule, with their current role.
+
 ```javascript
 manage_connectors("register", legal_entity_id=9, connector_code="revolut_main",
     provider="revolut", connector_type="banking", auth_type="oauth2",
