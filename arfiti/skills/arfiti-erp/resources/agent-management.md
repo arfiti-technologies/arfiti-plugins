@@ -664,6 +664,19 @@ submit(object_type="agent_request", operation="update", data=JSON.stringify({
   tell the person the task is not theirs to answer and that an owner or admin
   can assign it to them.
 
+### Tasks that closed themselves
+
+A task can close without an answer when the record it asks about was settled
+another way after it was raised: a review task about a bank statement line
+that is now matched, or about a card transaction now posted and matched, and a
+billing usage task whose every contract period is now billed, recorded or no
+longer due. Such a task reads `status: "completed"` and
+`closed_reason: "settled_elsewhere"`; `response_data.notes` says what settled
+it and `response_data.settled_elsewhere` holds the evidence (record, journal,
+when). Nobody answered it, and the agent that raised it was not called back:
+do not treat it as a person's answer. A task raised about a record that was
+already settled stays open until a person answers it.
+
 ### Request Flow
 
 A Bill review answer belongs to the existing task. Read the current request and
