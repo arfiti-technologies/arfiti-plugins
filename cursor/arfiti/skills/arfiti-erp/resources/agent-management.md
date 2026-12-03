@@ -149,6 +149,16 @@ is a standing instruction ("hosting always goes to that account"), the agent eit
 the master data or configuration agent to put it on the record, or proposes a rule for
 itself. A proposed rule waits for a person's approval and applies only after it.
 
+**Talking to it on the task page.** A person can also write to the agent on the task's
+page in the dashboard; the message goes into the session that raised the task and its
+reply streams back onto the page (and is stored with the task once the run settles). A
+message is not an answer by itself: when it answers what the agent asked, the agent acts
+on it and completes the task with `submit(object_type="agent_request", operation="update",
+data=JSON.stringify({"request_id": ..., "status": "completed", "answer_message_id": ...}))`.
+The server then records that person's own words as the answer, with who wrote them and
+when, after checking the message is theirs, on that task, and that they may answer it; an
+agent cannot complete a task with words of its own or a message from another task.
+
 **What still needs a person.** Anything the organisation's workflows hold for approval:
 the agent submits, the workflow waits, a person approves or rejects, and a session the
 platform started is told the outcome. An agent never approves its own submission.
@@ -642,7 +652,10 @@ submit(object_type="agent_request", operation="update", data=JSON.stringify({
 
   To decline the task instead, send `status: "cancelled"` without
   `response_data`. This is the same call the task page makes. The agent that
-  asked reads `response_data.selected_option` and `response_data.notes`.
+  asked reads `response_data.selected_option` and `response_data.notes`. When a
+  person completes a review task this way, the server adds
+  `response_data.answered_by_user_id` and `answered_at` from the signed-in
+  caller and its own clock; values sent under those keys are dropped.
 - `owner_agent_type` is set (a built-in agent's task): answer with
   `agent_request.respond`, as described under Request Flow: answer the task's current question (its newest request a
   person answers, which may be a follow-up question in the same task) with
