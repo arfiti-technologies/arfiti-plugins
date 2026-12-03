@@ -279,6 +279,8 @@ submit(object_type="payment_batch", operation="reject", data=JSON.stringify({
 
 After rejection, the batch returns to `draft` status. The submitter can edit lines and resubmit.
 
+A rejection or *request changes* returns the same batch id to draft. Resubmitting starts a new approval workflow with no decisions carried over, so every reviewer approves again. Without an `idempotency_key`, `submit` on a returned batch is a new request (the derived key follows the batch's approval cycle), and a correction refused while an approval stood can be sent again once the batch is back in draft. A line change that already succeeded is not run twice: sending it again, before or after a return, answers its first result (`idempotent_replay: true`), as does the same `submit` within one cycle. `submit` is refused without a workflow when the batch is not in draft or has no payable lines. If you pass your own `idempotency_key`, use a new one after a return. A line change refused because an approval is already recorded answers `refused: true`, `effect_outcome: no_effect`: nothing changed.
+
 ---
 
 ## House Bank (which of OUR accounts pays a payee)
