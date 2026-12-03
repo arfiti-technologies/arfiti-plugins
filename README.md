@@ -47,6 +47,10 @@ More countries coming soon.
 
 This folder and `.cursor-plugin/marketplace.json` are generated from the core plugin; changes made to them here are overwritten.
 
+### Antigravity
+
+[antigravity/arfiti](./antigravity/arfiti) is the same core plugin packaged for Google's Antigravity: the Arfiti connector and the core skills, with Antigravity's manifest and server file. Its own [README](./antigravity/arfiti/README.md) covers sign-in, what the plugin can reach, and support. The folder is generated from the core plugin; changes made to it here are overwritten.
+
 ## Getting Started
 
 ### Option 1: Clone the repository

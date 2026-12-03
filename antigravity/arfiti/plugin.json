@@ -1,0 +1,31 @@
+{
+  "$schema": "https://antigravity.google/schemas/v1/plugin.json",
+  "name": "arfiti",
+  "description": "Finance system for agents and teams: ledger, invoices, bills, payroll, reports and approvals.",
+  "author": {
+    "name": "Arfiti",
+    "email": "support@arfiti.com",
+    "url": "https://arfiti.com"
+  },
+  "homepage": "https://arfiti.com",
+  "repository": "https://github.com/arfiti-technologies/arfiti-plugins",
+  "license": "MIT",
+  "keywords": [
+    "accounting",
+    "erp",
+    "finance",
+    "general-ledger",
+    "invoices",
+    "bills",
+    "payroll",
+    "financial-reports"
+  ],
+  "displayName": "Arfiti",
+  "version": "1.0.42",
+  "logo": "assets/icon.png",
+  "suggestedPrompts": [
+    "Which Arfiti company am I connected to?",
+    "Show the trial balance for last month.",
+    "Which bills are overdue, and by how much?"
+  ]
+}

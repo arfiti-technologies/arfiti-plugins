@@ -1,0 +1,475 @@
+# arfiti-bank-statement-lines, continued
+
+The second part of `SKILL.md` in this folder. Links are relative to this folder.
+
+## Step 5: post, then match
+
+`get_submissions(action="schema", object_type="transaction", operation="post")`
+once per type you use; `validate_only=true` first for a type new in the session.
+
+**A posting already waiting for approval is not posted again.** Before you
+post for a line, look up what has already been submitted for it, under any
+idempotency key and from any session:
+`query("workflow_instance", filters={"source_bank_statement_line_id": L, "status": ["pending", "in_progress", "executing", "execution_unknown"]})`
+(for a card transaction, `filters={"card_transaction_id": C, ...}`), and the
+result blocks of your own tasks about the line. If that lookup answers with an
+error, you do not know what is pending: post nothing for the line and report it
+under `gaps` with the error. A submission for the same
+line that is still pending means the entry exists and waits for a person:
+post nothing, say which workflow it waits on (its `id`), and match the line
+once that workflow is approved. You cannot withdraw a pending
+submission, so a second one for the same line can only be removed by the
+approver rejecting it; if you find two, report both workflow ids under
+`gaps` and raise one `system_refusal` task saying which to reject.
+An approved posting is `executing` while it is being carried out and
+`execution_unknown` when its outcome could not be established; either may
+already have posted the line, so neither is posted again. `executing`:
+another posting for this line is being carried out; leave the line to it
+and report the workflow `id`. `execution_unknown`: an earlier posting's
+outcome is not known and only an owner or admin can record it
+(`workflow.resolve_execution`; the admins are told); post nothing and report
+the line under `gaps` with the workflow `id`. Never use
+a new idempotency key (`-r2`) to get past a pending submission; a new key is
+for a refusal whose cause you removed.
+
+Vendor payment / customer receipt, posted unapplied
+(applying it to invoices is the reconciliation session's job):
+
+```
+submit(object_type="transaction", operation="post", data=JSON.stringify({
+  "transaction_type_code": "AP_PAYMENT",          // AR_PAYMENT with customer_id
+  "legal_entity_id": X, "vendor_id": V,
+  "payment_date": "<line date>", "transaction_date": "<line date>",
+  "bank_account_id": B, "payment_amount": <absolute amount>,
+  "currency_code": "<line currency, else the account's>",
+  "reference_number": "<line reference>", "description": "<line description>",
+  "lines": [{"amount": <absolute amount>, "description": "Payment"}],
+  "source_bank_statement_line_id": L
+}), idempotency_key="bank-X-L-post")
+```
+
+**Required dimensions.** The organisation's posting set-up may require
+dimensions (department, cost centre, location, ...) on an entry; the schema
+and a `validate_only` answer name them. Which value an entry carries is the
+organisation's choice, never yours to invent. Settle each required dimension
+in this order and say in the result which step gave it:
+
+1. A stored client rule that names it for this kind of entry.
+2. The records of this line: a dimension set on the bank account, the
+   counterparty (vendor, customer, employee) or the document it settles.
+3. The dimension has exactly one active value
+   (`query("dimension_value", filters={"is_active": true})` for its type):
+   that is not a decision; use it.
+4. What posted entries of the same type on the same accounts carried
+   (`get_entity("transaction", id)` on the latest few): one consistent value
+   decides, reported as `judged`.
+5. Otherwise ask, once for the whole session and for every line of that kind
+   together (`arfiti-working-with-people`, "One question for one decision"):
+   one `question` task, for example `title`: "Department for transfers between
+   your own accounts", the question in plain words ("Transfers between your
+   own bank accounts need a department in the books. Which one should they
+   go under?"), the dimension's values as the choices, and every waiting line
+   listed in the details. Go on with the lines that do not wait on it. When
+   it is answered, post all the listed lines and propose the answer as a rule
+   for your agent, so it is not asked again.
+
+Never ask the same dimension question per line, and never post with a value
+you picked because it was first in the list or looked like a default.
+
+Bank entries (fee, interest, transfer and the other types):
+
+```
+submit(object_type="transaction", operation="post", data=JSON.stringify({
+  "transaction_type_code": "BANK_FEE",
+  "legal_entity_id": X, "transaction_date": "<line date>",
+  "currency_code": "<line currency, else the account's>",
+  "reference_number": "<line reference>", "description": "Bank fee: <line description>",
+  "bank_gl_account": "<bank account gl_account_number>",
+  "lines": [
+    {"account_number": "<profile counterpart>", "debit": <amount>, "credit": 0, "description": "..."},
+    {"account_number": "<bank gl_account_number>", "debit": 0, "credit": <amount>, "description": "..."}
+  ],
+  "source_bank_statement_line_id": L
+}), idempotency_key="bank-X-L-post")
+```
+
+Debit and credit sides follow the money: a fee or withdrawal credits the bank
+account, interest income or a deposit debits it. Never send a currency the
+records do not state (never fall back to USD).
+
+Then match:
+
+```
+submit(object_type="bank_statement_line", operation="match", data=JSON.stringify({"legal_entity_id": X,
+  "statement_line_id": L, "gl_transaction_id": T, "notes": "<why, one line>"}),
+  idempotency_key="bank-X-L-match")
+```
+
+The match is refused when the journal's movement on the bank GL account does
+not equal the line's signed amount and currency exactly, when another source
+already owns the journal, or when the line is already matched (so it is not
+idempotent: an idempotency key replays the first result). A refusal follows
+"Refusals and unknown outcomes"; the cash-evidence refusal on a transfer's
+second leg has its own fallback in step 3.
+
+A posting refused because one already exists for this line: do not post again.
+The query tool does not expose `source_bank_statement_line_id` on `transaction`, so find the
+existing journal with step 3.1's candidates and match it if exactly one fits;
+otherwise report the line.
+
+A period that is closed refuses the posting; never move the date.
+
+## Step 6: card lines
+
+For a card transaction: choose the counterpart account with the
+`arfiti-account-choice` skill (read the `arfiti-account-choice` skill in this plugin
+before the first card line; the programme's `gl_expense_account_number`,
+when set, is that skill's rule-named fallback). The credit side is the
+programme's `gl_clearing_account_number`. Find or create the vendor through
+the master-data agent before posting, so the purchase builds the vendor's
+history. Post:
+
+```
+submit(object_type="transaction", operation="post", data=JSON.stringify({
+  "transaction_type_code": "CARD_EXPENSE", "legal_entity_id": X,
+  "transaction_date": "<card date>", "currency_code": "<card currency>",
+  "reference_number": "CARD-<card transaction id>",
+  "description": "Card expense: <merchant>",
+  "card_transaction_id": C, "bank_gl_account": "<clearing account>",
+  "vendor_id": V, "party_type": "vendor", "party_id": V,
+  "lines": [
+    {"account_number": "<expense account>", "debit": <amount>, "credit": 0, "description": "<merchant>"},
+    {"account_number": "<clearing account>", "debit": 0, "credit": <amount>, "description": "Card clearing"}
+  ]
+}), idempotency_key="bank-X-card-C-post")
+```
+
+(a refund reverses the sides), then
+`submit(object_type="card_statement_line", operation="match", data=JSON.stringify({"legal_entity_id": X,
+"card_transaction_id": C, "gl_transaction_id": T, "match_notes": "..."}))`.
+Tag a configured non-deductible card tax code when the card programme names one.
+
+**The card posting's account is provisional.** When a bill or receipt for the
+purchase is posted later, settlement moves the charge out of the account used
+here (the reclass credits it) and the bill carries the final account, expense
+or asset. So do not ask whether a purchase is a capital item, and do not wait
+for a document before posting.
+
+The account choice, when to ask and what to report (`account_choice:` lines
+in the result block) are in `arfiti-account-choice`.
+
+In a question's option notes say what this session will do on the answer
+(create the vendor through the master data agent, post, match), not what a
+later session would do. A card
+line that already looks booked (a bill for the same purchase exists) is a
+question.
+
+### Receipt for one card charge
+
+The first message names one charge (`card_transaction_ids: [C]`, its date as
+the period) and the receipt someone submitted for it. The receipt is already
+filed on the charge; your work is the charge.
+
+1. `get_entity("card_transaction", C)` for the merchant, amount, currency,
+   date, `posted_transaction_id`, `recon_status` and `receipt_status`. Then
+   `read_attachment` the receipt.
+2. **Does the receipt belong to this charge?** It must name the same merchant
+   (or its legal name), the same amount in the charge's currency (or show the
+   original-currency amount the charge converted), and a date that fits the
+   purchase. If it plainly does not (another merchant, another amount), post
+   nothing on its evidence: raise one `question` task with the receipt in
+   `documents` ("this receipt does not look like charge C: <what differs>")
+   and report it. An unreadable receipt is the same task.
+3. **The charge is already posted** (`posted_transaction_id` set): post
+   nothing. If it is posted but not yet matched, match it as below. The
+   receipt stays filed on the charge.
+4. **The charge is open** (no posting, whatever its `recon_status`,
+   including `exception` with `metadata.review_reason`): find or create the
+   vendor named on the receipt (master-data agent), choose the account with
+   `arfiti-account-choice` using what the receipt says was bought as the
+   evidence, then post and match exactly as above with the same idempotency
+   key `bank-X-card-C-post`. A classifier's earlier `classifier_uncertain`
+   is not a reason to ask: the receipt is the evidence it lacked. Ask only
+   when the receipt still does not settle the account (the same rule as any
+   card line).
+5. The match closes the receipt: `get_entity("card_transaction", C)` must
+   read `recon_status: "confirmed"`, `posted_transaction_id: T` and
+   `receipt_status: "posted"`. A charge that ends unposted with no task is
+   given back to the employee by the platform (`rejected`) with your report
+   as the reason, so say plainly why.
+6. If the receipt is a supplier invoice addressed to the company (an invoice
+   number and the company as buyer), still post the charge; list the
+   document under `forwarded_to_bills` with its `storage_url` (no public
+   operation hands it to the bill agent; gap) so reconciliation can settle
+   the charge against the bill once it is posted.
+
+## Step 7: exclude (rare)
+
+Exclude only a line that is the same movement as another statement line, or
+a covered transfer leg (step 3, own accounts):
+
+```
+submit(object_type="bank_statement_line", operation="exclude", data=JSON.stringify({"legal_entity_id": X,
+  "statement_line_id": L,
+  "reason": "<duplicate of line L2 / second leg of journal T owned by line L2>"}),
+  idempotency_key="bank-X-L-exclude")
+```
+
+Reason only is the default: no `exclusion_basis`. A typed exclusion
+(`"exclusion_basis": {"kind": "not_booked"}`, or `"duplicate_source"` with a
+`survivor`) is used only when the client rules ask for it. It needs an owner
+or administrator's sign-in and, for `duplicate_source`, the lines' trusted
+connector bindings, which no MCP read shows; an organisation without its workflow
+definition refuses it ("Provenance approval owner expired or changed"). When
+a typed exclusion is refused because of who is asking or because the typed
+form is not available (the owner or administrator sign-in, the provenance
+approval, a missing workflow definition), send the same exclusion reason-only
+under a new key (`-reason`): that is the default form, which you may make,
+and it claims less. A refusal about the line itself (matched, already
+excluded, booked by an unclaimed journal) is not retried in any form. The executor refuses a matched or already-excluded line and
+a line that an unclaimed journal books on the same day (match that journal
+instead); a journal another line already owns is not a reason to refuse.
+Card rows use `card_transaction_id` instead of `statement_line_id`.
+
+### Handing off to the master-data or configuration agent
+
+Any agent may ask either roster member for help; each sees none of this
+conversation, so the brief carries everything: `organization_id`,
+`legal_entity_id`, the problem in one sentence, the evidence (ids, the text
+you read, any refusal verbatim with its workflow id), the goal, and an
+idempotency-key prefix (`<your prefix>-md-` or `<your prefix>-config-`).
+
+- **Master data** (returns `MASTER_DATA_RESULT`): a vendor or customer that
+  does not exist, a party you found twice and cannot tell apart, bank details
+  that differ from the record. Brief: the party's details as printed and what
+  you need (find, create, or check).
+- **Configuration** (returns `CONFIGURATION_RESULT`): a gap in setup that
+  blocks a write: no posting profile for a transaction type, a profile on an
+  inactive account, no fiscal period, an account that cannot take the posting,
+  a control account that is not controlled. Brief: the transaction type,
+  accounts and profiles you read, the document ids.
+
+What you may hand off: a cause a refusal names in its `message` or
+`failure_reason` (for example "no posting profile for AP_REFUND", "the
+account is inactive"), or a gap you can see in the records yourself (the
+profile missing, the account inactive, the period absent, the party
+missing). You may also ask the configuration agent to check named
+preconditions of the failed operation read-only and to fix only a definite
+gap it finds. You may not hand off "make this operation pass" or guess a
+cause. Once the helper has closed the gap, submit again with a new key
+("Refusals and unknown outcomes"); a refusal no helper can remove becomes a
+`system_refusal` task.
+
+Continue only after the helper reports `done` (or `found` / `created`) and its
+read-back shows the gap closed; otherwise report the gap. One level only: the
+helpers cannot delegate further.
+
+## Step 8: read back after every write
+
+- `get_entity("bank_statement_line", L)`: after a match or a batch
+  confirmation `recon_status = "matched"` and `gl_transaction_id = T`; after an
+  exclusion `recon_status = "excluded"`.
+- `get_entity("transaction", T)`: amount, currency, date and the bank or
+  clearing GL account as sent.
+- Card: `get_entity("card_transaction", C)`: `recon_status = "confirmed"`,
+  `posted_transaction_id = T`.
+
+Never log a failed match and move on: that leaves a posted
+journal next to an unmatched line. A missing change stops the session's
+writes and is reported: `SUCCESS_WITHOUT_EFFECT`, or `POSTED_NOT_MATCHED` when
+the journal exists and the match did not land.
+
+## Refusals and unknown outcomes
+
+Every `submit` answer is one of five kinds. Read which before doing anything
+else (`GUIDE_WORKFLOW_MANAGEMENT.md`, "Failed execution"):
+
+- **Executed.** Read the rows back (the read-back step).
+- **Pending approval** (`status: "pending"`, a `workflow_id`, no record id):
+  the organisation's approval lane holds it. Record the workflow id; do
+  nothing that depends on it in this session. Then say that you wait for
+  it, once per workflow ("A decision comes back to this session"):
+  `submit(object_type="managed_agent_run", operation="wait", data=JSON.stringify({"session_id": "<managed_session_id>",
+  "workflow_id": "<workflow_id>", "waiting_for": "<one line: what continues
+  once this is decided>"}))`.
+- **Replay** (`idempotent_replay: true`): the first answer to this key again;
+  nothing new was written. Treat it as that first answer.
+- **Definite refusal** (`refused: true`, `status: "refused"`,
+  `effect_outcome: "no_effect"`, with `reason_code`, `message`,
+  `workflow_id`): the server proved nothing was saved. Read `message`. When
+  it names a cause you can remove from the records (a field the documents
+  state, a stale version, a setup gap a helper can close and you can see),
+  remove it and submit again with a **new** idempotency key (the old key plus
+  `-r2`, then `-r3`). When the cause is a decision only a person can make, or
+  the same refusal returns after one fix, raise a task (kind `question`
+  for a missing decision, `system_refusal` when the gateway or the setup is
+  in the way). A refusal with a reason is never a dead end and never a
+  silent "not done".
+- **Unknown** (`status: "posting_unknown"`, `error:
+  "workflow_result_unavailable"`, `effect_outcome: "unknown"`, often with
+  `failure_code`, `failure_reason` and `next_step`): the reason says why the
+  operation failed; it does not prove that nothing was saved. Reconciliation,
+  bank and card refusals arrive this way today. First read the affected
+  rows. Changed: it took effect; carry on with the read-back. Unchanged: act
+  on `failure_reason` as for a definite refusal, and only then submit again,
+  with a new key. Submitting again under the same key never runs it again:
+  it answers with what the workflow has recorded since (the result, a
+  definite refusal, or the outcome an owner or admin recorded), or with the
+  same unknown answer while nothing is recorded. No `failure_reason` and the
+  rows unchanged: raise a
+  `system_refusal` task with the workflow id.
+  The same `posting_unknown` (or `error: "submission_in_progress"` on a
+  retry) comes back while the workflow is still being carried out. Read
+  `get_submissions(action="history", workflow_id=<id>)`: status `executing`
+  means the decision is recorded and the operation is running; wait and read
+  it again, do not resubmit. Status `execution_unknown` means the process
+  carrying it out ended before recording the outcome, or the operation
+  reported an error after the ledger had recorded changes under the workflow
+  (or the ledger could not be read to tell); the `execution_interrupted`
+  action lists the ledger activity that names the workflow. Check the records it names; no activity does not prove nothing
+  happened. Do not resubmit; when you cannot tell, raise a `system_refusal`
+  task with the workflow id and the evidence.
+
+Never retry with a changed date, a force flag, or an amount or value you
+made up. `get_submissions(action="history", workflow_id=<id>)` returns the
+saved outcome of your own earlier submission (a failed execution, immediate
+or after approval, is kept as `rejected` with the reason in its
+`execution_failed` action; only a submission refused before its workflow was
+recorded answers `recorded: false` with the saved `outcome`); use it when a session
+continues work an earlier session left pending.
+
+**Configuration values are read, not asked.**
+`query("config_setting", filters={"config_key": "<key>", "legal_entity_id": X})`
+returns the entity's row (`config_value`, `is_active`); with no active entity
+row, `filters={"config_key": "<key>", "legal_entity_id": None}` returns the
+organisation default. Ask only when neither exists.
+
+## Tasks for a person
+
+Read the `arfiti-working-with-people` skill in this plugin before raising a
+task and whenever one is answered: an answer is a decision you act on, and a
+standing instruction in it is stored so it is not asked again.
+
+Nothing uploaded or received is skipped. Every item this session does not
+post or settle ends as a real task for a person, raised through the gateway
+(`GUIDE_AGENT_REQUESTS.md`, "Review tasks any agent can raise"). Ask in a
+task, not in the session: the session ends and a later session continues
+from the answer.
+
+```
+submit(object_type="agent_request", operation="create", data=JSON.stringify({
+  "request_type": "verification", "legal_entity_id": X,
+  "request_data": {
+    "action": "agent_review",
+    "kind": "question" | "document_not_postable" | "ambiguous_match" | "system_refusal",
+    "question": "<10 to 2,000 characters: the one decision needed>",      // not on system_refusal
+    "title": "<what you need from the person, 3 to 80 characters, one line, e.g. Need expense account, Review bank line, Choose the matching bill>",
+    "details": "<up to 4,000 characters: what you checked and what you concluded>",
+    "subject": {"type": "bank_statement_line | card_transaction | supplier", "id": <id>, "label": "<number or name, up to 200 characters>"},  // supplier: see "A vendor that cannot be created for lack of details"
+    "options": [{"id": "<lower_case_id>", "label": "<choice>", "note": "<what you will do>"}],  // up to 8; not on system_refusal
+    "documents": [{"filename": "...", "storage_url": "...", "content_type": "..."}],         // up to 10
+    "refusal": {"operation": "<object.operation>", "reason": "<message or failure_reason>", "workflow_id": "<id>"},  // system_refusal only
+    "run_reference": {"runtime": "managed_agents", "session_id": "<managed_session_id from the kickoff>"}
+  }
+}), idempotency_key="bank-X-L-task-<kind>-<subject id>")
+```
+
+- `question`: a decision the records cannot settle. Give the options you see
+  and what you will do with each.
+- `document_not_postable`: a document that is not something this skill
+  posts (a credit note, a bare receipt, an unreadable file). Needs
+  `documents` or a `subject`.
+- `ambiguous_match`: two or more candidates stay equally supported. One
+  option per candidate, its evidence in `note`.
+- `system_refusal`: the gateway or the setup refused and you cannot remove
+  the cause. No question, no options; it goes to an administrator.
+
+**Answers come back to this session.** The kickoff carries
+`managed_session_id: sesn_...`. Put it in `run_reference` exactly as shown;
+a task without it is answered into nowhere, and a label in its place is
+refused. When the person answers or cancels the task, a message arrives in
+this session naming the task id, the question, who answered and the answer.
+That message is the person's answer, sent by the server when the task was
+closed: act on it as the note of the chosen option says and end with the
+usual result block for the items you worked. Do not wait to read the task
+record first. You may read it for its details
+(`get_entity("agent_request", <request_id>)`: a task you raised is yours to
+read, with the answer on it), but a read that fails is not a doubt about the
+answer, and never a reason to hold the item or to ask again. If the kickoff has no
+`managed_session_id`, leave `run_reference` out and say so under `gaps`.
+
+**A decision comes back to this session.** A write that waits for approval
+(yours, or one a helper made for you and reported as `awaiting_approval` with
+its `workflow_id`) stalls the work unless you declare it:
+`submit(object_type="managed_agent_run", operation="wait", data=JSON.stringify({"session_id": "<managed_session_id>",
+"workflow_id": "<workflow_id>", "waiting_for": "<one line>"}))`. Declare each
+workflow once, then end your turn; do not poll. `waiting_for` is one line a
+later session can act on: the document or record that waits and what happens
+next. When the workflow is decided, a message arrives here, or a fresh session
+starts with it: "A workflow you submitted and were waiting on has been
+decided.", with `workflow_id`, `operation`, `decision` (`approved`,
+`rejected`, `cancelled`, `expired`), `created_record` when one was created,
+and the decision's notes as data. A workflow still `executing` or
+`execution_unknown` sends no message; the wait continues until its outcome is
+known. On `approved`: read the created record,
+re-read the current records and continue the work that waited; never submit
+the approved operation again. On anything else: do not submit the same again;
+stop and report it, or raise a review task that says what a person must
+decide. End with the usual result block. If the kickoff has no
+`managed_session_id`, skip the call and say so under `gaps`.
+
+No other keys are accepted. The answer gives the task's `request_id`; with
+`already_open: true` an open task of the same kind for the same subject
+already exists: use its id and do not raise another. Read it back with
+`get_entity("agent_request", <request_id>)` (status `pending`). Never answer
+your own task. If the create is refused, report the item with
+`person_task: not_created` and the refusal: the report is then its only
+record.
+
+**A session given answered tasks** (`answered_tasks: [<request ids>]` in the
+first message) starts with them, after step 0: `get_entity("agent_request",
+<id>)`. `status` `completed`: the answer is `response_data.selected_option`
+(or `resolution_id`) and `response_data.notes`. The answer is not tied to a
+version of the records, so read the subject's current rows again before
+acting. Act on it through the normal steps of this skill, then link the
+outcome: `submit(object_type="agent_request", operation="update", data=JSON.stringify({"request_id": <id>,
+"result_type": "<record type>", "result_id": "<id>"}),
+idempotency_key="bank-X-L-task-<id>-result")`. Not completed: leave it and
+report it as still waiting.
+
+Every task is echoed in the result block as one line:
+`person_task: <request_id> <kind> line <id> - <what the person decides>`
+
+## Step 9: asking
+
+Every line this session leaves open (not matched, not confirmed, not
+excluded) raises a task ("Tasks for a person"): `question` for a decision
+(which account, is this the same movement as journal T), `ambiguous_match`
+for two or more candidates, `system_refusal` for a refusal you cannot
+remove. One task per line, except where several lines wait on one shared
+decision (a required dimension for a kind of entry: step 5), which is one
+task for all of them; the per-line facts, candidates and what you will do
+with each answer go in `details` and `options`. There is still no
+operation that parks a line as `needs_review`; the task is what a person sees.
+
+## Step 10: report
+
+```
+BANK_RESULT
+status: done | wrong_scope | stopped
+organization_id: <id from get_organization>   legal_entity_id: <id>   bank_account_id: <id> | card_program_id: <id>   period: <...>
+lines_considered: <n>
+batch_confirmed: <n>   posted_and_matched: <n> (by type)   matched_existing: <n>
+excluded: <n>          delegated_to_master_data: <n>
+person_task:            (one per open line: <request_id> <kind> line <id> - <decision needed>,
+                        or not_created - <refusal>)
+not_done: <n>          (each: line, reason, and its task id)
+statement_open_reasons: <get_entity("bank_statement").metadata.controls.reasons when the statement
+                        is not reconciled, or none>
+success_without_effect: <n>   posted_not_matched: <n>
+config_used: <rules and profiles that decided accounts>
+judged: <each choice you made by your own judgement (a classification), with the evidence; or none>
+card_receipt: <for a receipt session: C - posted T / already posted / does not fit (task id); receipt_status after>
+forwarded_to_bills: <supplier invoices seen on a card receipt, with storage_url; or none>
+gaps: <what the procedure needed that these tools could not do>
+```
