@@ -1250,7 +1250,7 @@ submit(object_type="billing_run", operation="execute", data=JSON.stringify({
 | Workflow | Required Fields |
 |----------|-----------------|
 | `billing_run.execute` | `legal_entity_id`, `billing_date` |
-| `billing_run.preview` | `legal_entity_id`, `billing_date` |
+| `billing_run.preview` | `legal_entity_id`, `billing_date`; optional `usage_overrides: [{contract_line_id, quantity}]` prices hypothetical usage for those contracts' due period and writes nothing (`what_if: true`) |
 | `billing_run.retry` | `billing_run_id` |
 | `billing_run.cancel` | `billing_run_id` (optional `cancel_reason`) |
 | `billing_run.delete` | `billing_run_id` (optional `delete_reason`) |

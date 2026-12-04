@@ -457,6 +457,14 @@ submit(object_type="billing_run", operation="execute", data=JSON.stringify({
 
 Billing runs only process `party_type='customer'` contracts with `billing_frequency != 'once'`.
 
+What a run did with each contract is on the run and the contract:
+`get_entity("billing_run", id)` returns `contracts` and
+`get_entity("recurring_contract", id)` returns `billing_receipts` (period, status
+`billed` / `skipped` for no usage / `failed` / `no_charge` / `cancelled`, invoice,
+amount, reason). To show what a quantity would bill before recording it, preview
+with `usage_overrides: [{"contract_line_id": ..., "quantity": ...}]`: priced,
+never written.
+
 **Price basis.** Contract prices are net unless the contract states otherwise: the
 customer's tax code adds VAT on top. A contract whose prices are the end price the
 customer pays sets `prices_include_tax: true` on `recurring_contract.create` or
