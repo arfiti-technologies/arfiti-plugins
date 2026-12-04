@@ -880,6 +880,37 @@ employee's behalf. An agent's own user is rechecked for membership and active
 status (removing or deactivating it stops its waiting requests); its permission
 is rechecked through the agent run that submitted, where there is one.
 
+When a reviewer's decision releases a request, its submitter must still be able
+to submit it (AR-1650, 2026-12-04). For every operation, before the executor
+runs, the person who submitted is judged again on their current roles, as the
+write gateway would judge them now:
+
+- write authority: at least one write permission (a member left with no role,
+  or only read roles, has none);
+- the definition's `required_permission`, where the organisation set one;
+- the legal entity: the entities the request names, those of the records it
+  addresses by id, any entity access it grants and, for a project change that
+  reaches every entity, all of the project's entities must be inside the
+  person's current entity access.
+
+Removing a person's only write role while their request waits therefore stops
+it exactly as removing their membership does: nothing is written, the workflow
+ends `rejected` with the reason (`permission_denied`), and the reviewer's
+decision stays on record. The check is on effective permissions, never on a
+role's name. It does not ask for more than submission asks: where neither the
+operation's floor nor the organisation's definition names a permission (Submit
+and Approve Payment Batch in the shipped definitions, for example), a person who
+swapped one write role for another still passes. To require a specific
+permission of the preparer at approval, set `required_permission` on that
+operation's definition. A request executed at once (no review step) was judged
+by the gateway in the same request and is not judged a second time. An agent's
+own user keeps the rule above. The recheck reads the person's roles only: a
+request sent with an API key whose `write` scope gave more than its owner's
+roles is refused after a decision. This includes
+a custom agent that runs on a runtime key owned by a person (no run binding):
+its waiting requests are judged on that person's roles and entities, so they
+stop if the owner is left without write authority.
+
 
 ### Reversal read permissions (E2E-037, 2026-09-30)
 

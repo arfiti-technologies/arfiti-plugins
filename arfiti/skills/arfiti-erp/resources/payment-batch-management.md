@@ -82,6 +82,8 @@ A successful `cancel` answers `success: true` with `status: "cancelled"` (the ba
 >
 > After the final task decision, verify both workflow history and batch status. The final reviewer is recorded as the batch approver; execution authority remains the submitter's. Do not supply an approver ID in the payload. Self-approval is refused when another eligible reviewer exists; the sole-reviewer exception remains. Multiple steps alone do not require a different person at each step.
 >
+> The preparer must still be able to submit the batch when the reviewer approves (AR-1650). If the preparer lost their only write role, their access to the batch's legal entity or their membership while the review was pending, the approval is refused before anything is approved: the workflow ends `rejected` with reason code `permission_denied`, the batch stays `pending_approval` with no approver, and nothing can be sent. Do not retry the decision. Tell the person, run `payment_batch.reject` on the batch to return it to draft, and have a current preparer submit it again (or cancel it). The shipped definitions name no permission for submitting or approving a batch; an organisation that wants a specific one (for example `ap:write`) of the preparer at approval sets `required_permission` on its Approve Payment Batch definition.
+>
 > If task approvals are recorded but execution fails, the workflow may be rejected while the batch is still pending. Use the supported rejection/recovery operation and resubmit after the cause is fixed, or cancel a disposable test batch. Never transmit based on task approvals alone.
 >
 > Which lane a batch gets is decided by the definition's lane rules; whether that
