@@ -945,8 +945,8 @@ submit(object_type="managed_agent_run", operation="wait", data=json.dumps({"sess
 ```
 
 Only a session the platform started can declare a wait, and only for a workflow it submitted
-itself, or one a helper in its roster submitted inside that session (the platform accepts it
-only when its records show no other session could have made it). `get_entity("managed_agent_run", id=...)` lists them under `waiting_on`; the run's
+itself, or one a helper in its roster submitted while that session's run was working, for the
+run's legal entity (a `vendor.create` or `customer.create`, which names none, also counts). `get_entity("managed_agent_run", id=...)` lists them under `waiting_on`; the run's
 state is `waiting` until the decision is passed on.
 
 ## Agent API Keys
