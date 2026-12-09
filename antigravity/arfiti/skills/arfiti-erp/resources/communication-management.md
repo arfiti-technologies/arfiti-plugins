@@ -508,6 +508,16 @@ references) must resolve in the run's entity with the required domain access.
 An inaccessible run leaves the readable email available without its processing
 details. This bounded check does not certify arbitrary deeper JSON or free text.
 
+**Documents posted by a managed agent (AR-1667).** A managed run writes no
+`created_documents` or `results`; the email page reads the documents it posted
+from the platform's records instead (the submission's request key, which for a
+bill run starts with `bill-<agent event id>-`, the workflow it produced, and the
+posted transaction's activity row). A document is listed only in the email's
+legal entity and only to a reader whose permissions read its kind, whether or
+not the run itself is readable. The transaction page's Related tab shows a
+**Source email** row from the same records, only to a reader of that email. The
+request key is chosen by the submitter, so the link is a label, not proof.
+
 
 Email processing result display fields (document types/numbers/references,
 currency/status, attachment/vendor names, reasons and review/rejection prose)
