@@ -1,7 +1,8 @@
 {
   "name": "arfiti-ee",
+  "displayName": "Arfiti Estonia",
   "description": "Estonia country pack for the Arfiti ERP: the monthly VAT return (KMD2 CSV and XSD-validated XML with the KMD INF annex, pre-close validation gate, EC Sales List), gross-to-net payroll with the TSD declaration, the annual report with XBRL for the e-Business Register, and a guided build of a full year's books.",
-  "version": "1.0.7",
+  "version": "1.0.8",
   "license": "MIT",
   "author": {
     "name": "Arfiti",
@@ -12,5 +13,17 @@
   "documentationUrl": "https://arfiti.com/plugins/arfiti-ee",
   "privacyPolicyUrl": "https://arfiti.com/legal/privacy",
   "termsOfServiceUrl": "https://arfiti.com/legal/terms",
-  "icon": "./assets/icon.png"
+  "icon": "./assets/icon.png",
+  "keywords": [
+    "estonia",
+    "vat",
+    "kmd",
+    "payroll",
+    "tsd",
+    "annual-report",
+    "xbrl",
+    "accounting",
+    "erp",
+    "mcp"
+  ]
 }
