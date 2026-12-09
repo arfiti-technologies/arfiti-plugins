@@ -84,6 +84,10 @@ without acknowledging a partial cursor. This bound is not a scale guarantee.
 Incoming posted date ranges overlapping non-voided manual/other non-feed
 statements are refused regardless of provider IDs. Choose the start date after
 existing statement history before the first sync.
+New ordinary posted lines raise one `connector.data_received` event per bank
+account for `bank_transaction_processor` (the same event as the other bank
+feeds), committed with the lines and cursor. Card-routed sources, updates,
+removals and a replayed or empty batch raise none.
 Plaid's optional **Start importing from** setting filters previously unseen
 transactions by an inclusive date. Choose and save it before first sync; afterward
 it is fixed. Unset includes all available history. Skipped rows do not stall the
