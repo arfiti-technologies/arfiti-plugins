@@ -855,6 +855,14 @@ submit(object_type="agent_definition", operation="set_runtime", data=json.dumps(
                 "budget_cents": 300, "model_tier": "standard", "max_open_sessions": 1, "answers": "auto"}}))
 ```
 
+- `answer_budget_cents` (optional, 1 up to `budget_cents`) is the most a run started for a
+  person's answer to a task, or their question about it, may cost (run kinds `answer` and
+  `question`). Left out, those runs take `budget_cents`. Decision and hand-back runs, and the
+  billing agent's run for an answer to a usage task, always take `budget_cents`. Each open run holds its whole ceiling from the organisation's AI credits, so
+  a smaller value lets several answers run at once. Set it only to a value the person names.
+- `set_runtime` replaces the whole `managed` object: read the row first
+  (`get_entity("agent_definition")`, `config.managed`) and send every setting it has, changed or
+  not, or the ones left out (`answer_budget_cents`, `model_tier`, `answers`) are removed.
 - `budget_cents` is the most one run may cost. `model_tier` is `fast`, `standard` or
   `advanced`, or left out to keep the agent's own model. Never write a model id.
 - `runtime: "builtin"` removes the mark; it does not switch the built-in runtime on.
