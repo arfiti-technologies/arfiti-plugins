@@ -444,7 +444,13 @@ submit(object_type="tax_return", operation="sync_status", data=json.dumps({"retu
 - `blocking` payments → Step 6c.
 - A refusal naming 17266831 means the company has not granted Arfiti the e-MTA
   right yet; a refusal saying X-tee is not configured means this server has no
-  connection: use the upload route in Step 8. Never retry a refused file unchanged.
+  connection: use the upload route in Step 8. A refusal saying the registry code
+  is not verified for this organisation's company means nobody who may represent
+  the company alone has authorised tax filing from this organisation yet: the
+  owner or an admin adds the *Estonian tax filing (EMTA)* connection in
+  Connectors (step *Verify company*, an eID login); an e-invoicing verification
+  does not count. Until then use the upload route. Never retry a refused file
+  unchanged.
 
 ## Step 6c — EMTA's feedback, and the correction file
 
