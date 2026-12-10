@@ -1,6 +1,6 @@
 ---
 name: arfiti-expense-processing
-description: The expense agent's own procedure in Arfiti. Mode receipt - a receipt arrives with no claim around it (expenses or receipts mailbox, app upload) - file it on its company card charge, list a supplier invoice for the bill agent, or start a draft claim for the employee who paid and ask them by task to check and submit it. Mode check - check each submitted claim against the company's own written rules and raise one plain-language task for the employee when something is against them. Builds claims with arfiti-expense-claim and checks them with arfiti-expense-check. Never submits a claim for an employee unless a company rule says so; never approves, rejects, posts or pays. Use for every expense agent session.
+description: The expense agent's own procedure in Arfiti. Mode receipt - a receipt arrives with no claim around it (expenses or receipts mailbox, app upload) - file it on its company card charge and submit it to the bill agent, hand a supplier invoice to the bill agent, or start a draft claim for the employee who paid and ask them by task to check and submit it. Mode check - check each submitted claim against the company's own written rules and raise one plain-language task for the employee when something is against them. Builds claims with arfiti-expense-claim and checks them with arfiti-expense-check. Never submits a claim for an employee unless a company rule says so; never approves, rejects, posts or pays. Use for every expense agent session.
 ---
 
 > **Without a roster (a person's own assistant).** Where this skill hands work to the
@@ -124,15 +124,29 @@ For each receipt, sort it as `arfiti-expense-claim` step 3 says, then:
 **a. Company card charge.** Search the whole entity, since no cardholder is
 known yet: `query("card_transaction", query="<merchant>",
 filters={"legal_entity_id": X})`, then compare amount, date and the card's
-last digits. One clear match: file the receipt on it (claim skill step 3a)
-and read it back. Done; the bank agent's card mode and the reconciliation
-agent pick up a filed receipt. Several candidates: an `ambiguous_match`
+last digits. One clear match: file the receipt on it and submit it (claim
+skill step 3a), then read it back: `receipt_status` is `processing`. Done:
+the submission starts the bill agent, which posts the receipt as the
+purchase's bill (or nothing, when the purchase already has one). Several candidates: an `ambiguous_match`
 task, one option per charge. None, but the receipt shows a card payment:
 go on to c; it may be the employee's own card.
 
-**b. Supplier invoice to the company.** List it under `forwarded_to_bills`
-with its `storage_url` so a bill session is started for it (no public
-operation hands it to the bill agent; gap).
+**b. Supplier invoice to the company.** Hand it to the bill agent, one
+hand-off per document:
+
+```
+submit(object_type="managed_agent_run", operation="handoff", data=JSON.stringify({
+  "agent_type": "bill_processor", "legal_entity_id": X,
+  "brief": "A supplier invoice arrived at the receipts mailbox with no card charge. Post it as a bill. Document: <filename>, <content_type>, storage_url <storage_url>. <what you saw: seller, number, total>",
+  "subject": {"type": "document", "id": "<filename>", "label": "<seller and invoice number>"},
+  "session_id": "<managed_session_id from your first message>"
+}), idempotency_key="<prefix>-handoff-bill-<n>")
+```
+
+The answer gives a `handoff_id`; do not wait for it. When the bill agent's
+session ends its result comes back to this agent as "Work you handed to
+another agent has come back."; record it, nothing more is yours to do. An
+`already_open` answer is the same hand-off: do not send it again.
 
 **c. Paid by an employee.** Find who paid:
 
@@ -312,8 +326,8 @@ mode: receipt | check
 status: done | asked | nothing_to_do | wrong_scope | failed
 organization_id: <id>   legal_entity_id: <id>
 company_rules: <where from> | none - no company policy applied
-card_receipts: <receipt -> card_transaction id, receipt_status after>
-forwarded_to_bills: <filename storage_url - why it is a supplier bill>
+card_receipts: <receipt -> card_transaction id, receipt_status after (processing once submitted)>
+handed_to_bills: <filename - handoff_id, why it is a supplier bill; or none>
 draft_claim: <report id number> employee <id> total <amount> <currency> lines <n> - not submitted | submitted under rule "<rule>"
 account_choice: <one line per reimbursement line, as the account-choice skill defines>
 duplicate: <receipt -> existing report and line>

@@ -30,46 +30,98 @@ tracked, and what you can and cannot do about them.
 
 ## The one rule
 
-**A receipt documents a charge that is already posted. It never creates a
-transaction and never touches the GL.**
-
-The card feed posts the expense when the charge arrives. Receipt collection
-happens afterwards and never blocks or reverses accounting. So
+**A receipt never creates a second expense.** The charge is posted by the
+bank agent whether or not a receipt ever arrives, and a missing receipt
+never blocks or reverses that posting. A receipt submitted for the charge is
+posted as the purchase's one bill (AR-1674), and reconciliation's reclass
+nets the bill against the charge, so the cost is counted once. So
 `receipt_status` is a documentation-compliance field, not an accounting one —
 never reason about whether an expense is recognised by looking at it.
 
 ---
 
-## In an organisation whose agents are managed (AR-1224)
+## How a card receipt is handled (managed agents, AR-1674)
 
-A submitted receipt does not go through the bill pipeline. The dispatcher hands
-the submission to the **managed bank agent** for that one charge: it reads the
-receipt, checks it belongs to the charge, and posts the charge (`CARD_EXPENSE`,
-the account chosen on the receipt's evidence) and matches it with
-`card_statement_line.match`. A charge left in `exception` by the classifier
-(`classifier_uncertain`) leaves it this way: the receipt is the evidence the
-classifier lacked. A person is asked only when the receipt does not fit the
-charge or does not settle the account.
+Decided by Andrew on 10 December 2026. One place reads a document: the
+**bill agent**. Agents hand work to each other through events and hand-offs,
+never through private calls, and every rule below that protects the books is
+enforced by the server, so an external agent using `submit` and `query` gets
+the same outcome and the same refusals.
 
-The status follows the ledger, whoever posts: the match moves the charge to
-`posted` (from `processing`, `uploaded` or `received`) when a receipt is on
-file; the page shows **Posted with receipt**. When the bank agent's work on
-the receipt ends (its run and any run continuing it are closed) with the charge
-unposted and no question waiting for a person, the charge is given back as
-`rejected` with the agent's reason, so the receipt can be replaced or sent
-again. A charge found already posted with its receipt on file is closed as
-`posted` at that point. A receipt that is a supplier
-invoice to the company is still listed for a bill session by the agent; the
-bill then settles against the posted charge through reconciliation.
+**Every receipt for a card charge is posted as a bill**, till slips included.
+The charge itself is the `CARD_EXPENSE` the bank agent posts; the bill is an
+`AP_INVOICE` for the same purchase; reconciliation applies one to the other
+and posts the `CARD_EXPENSE_RECLASS` journal that clears AP and moves the cost
+from the card posting's provisional account to the bill's account.
 
-An external agent reaches the same outcome with `attach_receipt` (or the
-page), `read_attachment`, `submit(object_type="transaction", operation="post", data=…)` (a CARD_EXPENSE with
-`card_transaction_id`) and `submit(object_type="card_statement_line", operation="match")`.
+**One purchase, one bill.** A purchase (`card_purchases`, the charge and any
+refund or capture legs of it) has at most one active AP invoice. A second
+document for a purchase that already has its bill is evidence, not a second
+bill: the bill agent posts nothing for it. The server refuses
+`card_purchase.manage` `link_existing_bill` for a second active AP invoice
+with a message starting "The purchase already has bill"; a credit note, the
+same bill linked again, and a reversed bill are not a second bill. One card
+charge can pay two invoices: a finance person who has checked that links the
+second with `additional_bill: true` (an agent is refused even with it), and
+reconciliation can then apply both.
+
+| Door | What happens |
+|---|---|
+| Card expenses page: upload, then **Send for review** (or `card_transaction.submit_receipt`) | `receipt_status` → `processing`; a charge not yet grouped gets its purchase in the same transaction (the bill needs one to be linked to); one `bill.upload` event carrying the charge and its purchase goes to the bill agent; one bill session per charge (`bill:{entity}:receipt:{charge}`) |
+| `receipts@`, and the receipt matches a card charge | The expense agent files it on the charge (`attach_receipt`) and submits it (`submit_receipt`): the same bill session as above |
+| `receipts@`, a supplier invoice to the company with no card charge | The expense agent hands it to the bill agent (`managed_agent_run.handoff`); the bill agent posts it as an ordinary bill |
+| `receipts@`, paid by an employee | The expense agent starts a draft claim for the employee (unchanged) |
+| `bills@` | The bill agent, as for every bill (unchanged) |
+
+**What the bill agent does with a card receipt** (`arfiti-bill-processing`,
+"Receipt for a company card charge"): it reads the charge and its purchase.
+When the purchase already has a bill it posts nothing and raises no task. When
+the receipt plainly does not belong to the charge it asks one question on the
+card transaction. When a bill for the purchase arrived another way and is not
+linked yet, it links that bill. Otherwise it posts the receipt as an
+`AP_INVOICE` (reference: the printed number, else `CARD-<charge id>`; due on
+the invoice date), attaches the document, and links the bill to the purchase
+with `card_purchase.manage` `link_existing_bill`. Settlement is
+reconciliation's, never the bill agent's.
+
+**What a link does.** Inside the link's database transaction: each of the
+purchase's charges whose receipt is on file and still undecided becomes
+`posted` (documented); and when one of its charges is not posted yet and the
+organisation's bank agent is managed, one `card_purchase.bill_linked` event
+starts a card run for it. The bank agent posts that charge the normal way
+(`CARD_EXPENSE`, the linked bill's vendor, the provisional account) and
+matches it; it does not ask whether the charge is booked. Reconciliation then
+links and applies (`reconciliation.match` with `purchase_id`).
+
+**When the bill agent's run ends.** The receipt is closed `posted` when the
+charge's purchase has its bill and the receipt is on file. When the run (and
+every run continuing it) has ended without a bill for the purchase and no
+question waits for a person, the charge is given back as `rejected` with the
+agent's reason, so the receipt can be replaced or sent again. A periodic look
+(every 10 minutes) settles charges whose answer never came. A posted
+`CARD_EXPENSE` alone does not close the receipt: it is not the bill the
+receipt was sent for. Bank-agent receipt runs started before AR-1674 are
+still settled by the old rule (posted charge with its receipt on file), and a
+receipt event still queued for the bank agent is handed back to the bill
+agent.
+
+**An external agent** reaches the same outcome with `attach_receipt` and
+`submit_receipt` (or the page), or, working the document itself:
+`read_attachment`, `submit(object_type="transaction", operation="post")` for
+the `AP_INVOICE`, `submit(object_type="card_purchase", operation="manage")`
+with `link_existing_bill`, and `submit(object_type="reconciliation",
+operation="match")` with `purchase_id`. The one-bill refusal applies to it
+exactly as to our agents.
+
+**Known gap (open for Andrew):** `reconciliation.match` with a `purchase_id`
+does not read `card_purchase_document_links`, so a second bill could still be
+applied to a purchase by a match without ever being linked. The bill agent
+never does this; the server does not yet refuse it.
 
 ## Attaching is not submitting
 
 **This is the single thing to get right.** Filing a document against a charge
-and handing it to the bill pipeline are two separate operations:
+and handing it to the bill agent are two separate operations:
 
 ```
 attach_receipt   → the file is held on the charge     → receipt_status = 'uploaded'
@@ -93,6 +145,12 @@ be too.
 ---
 
 ## Two ways a receipt arrives
+
+> **Record of the removed built-in bill pipeline.** The pipeline steps,
+> settle tail and email-lane matcher below describe the built-in bill
+> pipeline that P-AR-42 removed. With managed agents, follow
+> "How a card receipt is handled" above. Still current: attaching versus
+> submitting, submitting without a receipt, and the delete rule.
 
 Both are normal. The same cardholder will use both in the same month.
 
@@ -193,6 +251,11 @@ It is correctly recognised as a bill, but its extraction confidence
 (~0.55 — no invoice number, no date, no line items) usually sits below the
 default 0.85 confidence threshold, so it lands in human review like any
 other low-confidence document. Do not tell a user slips post automatically.
+
+**Managed agents (AR-1674): one purchase has one bill.** The first
+document to reach the bill agent becomes the bill; a second posts nothing,
+and the server refuses to link a second active AP invoice to the purchase
+("The purchase already has bill …"). The built-in pipeline's record follows.
 
 **The same purchase can arrive by two doors** — the receipt emailed in
 *and* photographed and uploaded on the card-expenses page. Before posting,
@@ -381,7 +444,7 @@ two are legacy and no new charge will enter them.
 | `requested` | The collector has emailed the cardholder once | yes | yes |
 | `overdue` | Past the overdue threshold; final notice sent | yes | yes |
 | `uploaded` | File(s) held, **not submitted** — a draft | **yes** | yes |
-| `processing` | Submitted; the bill pipeline (or, managed, the bank agent) is working on it | no | no |
+| `processing` | Submitted; the bill agent is working on it (it posts the purchase's bill, or nothing when the purchase has one) | no | no |
 | `in_review` | A person must decide — unclear extraction, an approval step, or a no-receipt explanation | no | no |
 | `posted` | A bill was posted from it, or the charge was posted and matched with it on file | no | **yes** |
 | `reconciled` | That bill settled the charge in full | no | **yes** |

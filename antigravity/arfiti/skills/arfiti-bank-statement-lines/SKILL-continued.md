@@ -160,48 +160,32 @@ in the result block) are in `arfiti-account-choice`.
 
 In a question's option notes say what this session will do on the answer
 (create the vendor through the master data agent, post, match), not what a
-later session would do. A card
-line that already looks booked (a bill for the same purchase exists) is a
-question.
+later session would do.
 
-### Receipt for one card charge
+### A card charge whose purchase already has its bill
 
-The first message names one charge (`card_transaction_ids: [C]`, its date as
-the period) and the receipt someone submitted for it. The receipt is already
-filed on the charge; your work is the charge.
+Every receipt for a card charge is posted by the bill agent as the purchase's
+bill (one purchase, one bill), and linking that bill to the purchase starts a
+card run for any of its charges that are not posted yet (the event
+`card_purchase.bill_linked`). Such a charge is not a question and not a
+duplicate: post it the normal way above (`CARD_EXPENSE`, key
+`bank-X-card-C-post`) with the linked bill's vendor and the provisional
+account, then match it. Read the purchase with `get_entity("card_purchase",
+P)`: its `bills` give the vendor. The first message names `card_purchase_id: P`
+and the charges when the run was started by the link; in any other run, a
+charge's purchase is the one from `query("card_purchase", filters={
+"legal_entity_id": X, "card_id": <the charge's card_id>})` whose
+`source_legs` include the charge. Reconciliation then settles the charge against the bill (the reclass
+clears AP and moves the cost out of the provisional account). Do not post a
+second bill or expense for the purchase, and do not ask whether it is booked.
+If a task this agent raised earlier about the same charge is still open,
+note in your report that the charge is now posted.
 
-1. `get_entity("card_transaction", C)` for the merchant, amount, currency,
-   date, `posted_transaction_id`, `recon_status` and `receipt_status`. Then
-   `read_attachment` the receipt.
-2. **Does the receipt belong to this charge?** It must name the same merchant
-   (or its legal name), the same amount in the charge's currency (or show the
-   original-currency amount the charge converted), and a date that fits the
-   purchase. If it plainly does not (another merchant, another amount), post
-   nothing on its evidence: raise one `question` task with the receipt in
-   `documents` ("this receipt does not look like charge C: <what differs>")
-   and report it. An unreadable receipt is the same task.
-3. **The charge is already posted** (`posted_transaction_id` set): post
-   nothing. If it is posted but not yet matched, match it as below. The
-   receipt stays filed on the charge.
-4. **The charge is open** (no posting, whatever its `recon_status`,
-   including `exception` with `metadata.review_reason`): find or create the
-   vendor named on the receipt (master-data agent), choose the account with
-   `arfiti-account-choice` using what the receipt says was bought as the
-   evidence, then post and match exactly as above with the same idempotency
-   key `bank-X-card-C-post`. A classifier's earlier `classifier_uncertain`
-   is not a reason to ask: the receipt is the evidence it lacked. Ask only
-   when the receipt still does not settle the account (the same rule as any
-   card line).
-5. The match closes the receipt: `get_entity("card_transaction", C)` must
-   read `recon_status: "confirmed"`, `posted_transaction_id: T` and
-   `receipt_status: "posted"`. A charge that ends unposted with no task is
-   given back to the employee by the platform (`rejected`) with your report
-   as the reason, so say plainly why.
-6. If the receipt is a supplier invoice addressed to the company (an invoice
-   number and the company as buyer), still post the charge; list the
-   document under `forwarded_to_bills` with its `storage_url` (no public
-   operation hands it to the bill agent; gap) so reconciliation can settle
-   the charge against the bill once it is posted.
+### Receipts are the bill agent's
+
+A receipt submitted for a card charge goes to the bill agent, not to this
+agent (AR-1674). A run of this agent never reads a receipt to post a charge
+and never forwards documents.
 
 ## Step 7: exclude (rare)
 
@@ -469,7 +453,5 @@ statement_open_reasons: <get_entity("bank_statement").metadata.controls.reasons 
 success_without_effect: <n>   posted_not_matched: <n>
 config_used: <rules and profiles that decided accounts>
 judged: <each choice you made by your own judgement (a classification), with the evidence; or none>
-card_receipt: <for a receipt session: C - posted T / already posted / does not fit (task id); receipt_status after>
-forwarded_to_bills: <supplier invoices seen on a card receipt, with storage_url; or none>
 gaps: <what the procedure needed that these tools could not do>
 ```

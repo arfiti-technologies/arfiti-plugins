@@ -145,6 +145,13 @@ Purchase"):
    (the reference both documents carry) and `attachment_ids` (the bill's
    attachments) instead: it creates a review task for a person, and the
    approval posts the settlement. Report it as `pending_approval`.
+   One purchase has one bill (AR-1674): a refusal starting "The purchase
+   already has bill" means another active bill is already linked or applied
+   to it. Do not apply this bill to the purchase; raise a `question` task on
+   the purchase naming both bills and both totals against the charge: either
+   a duplicate bill for a person to reverse, or one charge that pays both
+   invoices, which a finance person links with `additional_bill: true` (an
+   agent is refused even with it). Report it.
 2. **Apply**, after the link's read-back:
    - One purchase with one purchase leg, or several purchase legs of one
      purchase in the same currency (a hold and its capture), settling one

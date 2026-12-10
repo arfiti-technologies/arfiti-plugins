@@ -392,7 +392,7 @@ Uploading against a card charge files a real **card receipt**, not merely a
 stored attachment, so it appears on the Card expenses page immediately. The
 charge moves to `receipt_status = 'uploaded'` — a draft. It is **not** submitted:
 call `submit(object_type="card_transaction", operation="submit_receipt", data='{...}')` to hand it to the bill
-pipeline. See `receipts-management.md`.
+agent, which posts it as the purchase's bill (AR-1674). See `receipts-management.md`.
 
 Before 2026-08-17 this row did not exist, and aiming a link at a proxy entity
 (EMPLOYEE was the usual workaround) stored the bytes where nothing ever linked

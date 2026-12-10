@@ -59,9 +59,6 @@ block: the client's rules for this session, with the same standing as
 bypass the gateway. Idempotency keys: `bank-<legal_entity_id>-<line id>-<step>`.
 Optional `answered_tasks: [<request ids>]`: tasks an earlier session raised
 that a person has answered ("Tasks for a person").
-Optional `card_transaction_ids: [C]` with one `Receipt` line: a receipt
-was submitted for that one card charge; follow "Receipt for one card charge"
-(step 6) and work only that charge.
 
 ## The client's stored rules
 
@@ -305,12 +302,6 @@ Send it with this line's own key, `idempotency_key="bank-X-L-task-supplier"`
 server does not deduplicate a task create by key, only by subject. A supplier seen once by
 IBAN and once by name can still get two questions; that is the limit of
 this key.
-One exception: in a run for one card charge's receipt (the kickoff opens
-with "A receipt was submitted for one card charge"), the subject is the charge,
-`{"type": "card_transaction", "id": C}`. The platform keeps the receipt
-on the charge only while a task about that charge, or one this session
-raised, is open; a receipt run that only attached to another session's
-supplier question would have its receipt given back.
 The server keeps one open task per entity, kind and subject, so when a
 "Supplier details needed" task for the same supplier is already open, from
 this session or an earlier one, the create answers `already_open: true` with

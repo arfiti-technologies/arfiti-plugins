@@ -122,20 +122,30 @@ submit(object_type="card_transaction", operation="attach_receipt",
   idempotency_key="<prefix>-card-<C>")
 ```
 
+The answer gives a `receipt_id`. Then submit it, which hands the receipt to
+the bill agent: every receipt for a card charge is posted as the purchase's
+bill, till slips included, and nothing is posted when the purchase already
+has a bill (one purchase, one bill):
+
+```
+submit(object_type="card_transaction", operation="submit_receipt",
+  data=JSON.stringify({"card_transaction_id": C, "legal_entity_id": X,
+   "receipt_ids": [<receipt_id>]}),
+  idempotency_key="<prefix>-card-<C>-submit")
+```
+
 Read back `get_entity("card_transaction", C)`: `receipt_status` is
-`uploaded` (or unchanged on a charge already posted or reconciled; the
-document is filed). A refusal because a decision is in flight (`processing`,
-`in_review`) is the answer: mention it. Do not call
-`card_transaction.submit_receipt`: it hands the document to the separate bill
-route. Several charges could match: ask which (in Cowork, the employee;
-the agent raises an `ambiguous_match` task).
+`processing` until the bill agent is done (`posted`). A refusal because a
+decision is already in flight (`processing`, `in_review`) is the answer:
+mention it; the document stays filed. Several charges could match: ask which
+(in Cowork, the employee; the agent raises an `ambiguous_match` task).
 
 **b. Supplier invoice to the company.** At least two invoice signals
 (invoice number, due date or payment terms, the company named as buyer, a VAT
 breakdown addressed to the company) and no receipt signals (paid, card slip,
-change given). It is a bill, not a claim. No public operation hands a document
-to accounts payable as a bill today: in Cowork, tell the employee to send it
-to the company's bills mailbox; the agent lists it under `forwarded_to_bills`.
+change given). It is a bill, not a claim: in Cowork, tell the employee to send it to
+the company's bills mailbox; the expense agent hands it to the bill agent
+(`arfiti-expense-processing`, mode receipt b).
 
 **c. Paid by the employee.** Everything else that is a company expense: a
 reimbursement line (step 4).

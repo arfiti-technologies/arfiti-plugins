@@ -610,8 +610,10 @@ The Admin receipt timeline shows waiver explanations, decisions and notes only w
 **Attaching is only half the job.** Since 2026-08-14 a receipt has a
 lifecycle: `attach_receipt` files the document and leaves the charge at
 `uploaded` — a draft — and nothing happens until someone calls
-`submit_receipt`, which hands it to the bill pipeline. The charge then follows
-that run (`processing` → `posted` → `reconciled`, or `in_review` / `rejected`).
+`submit_receipt`, which hands it to the bill agent: it posts the receipt as
+the purchase's one bill, or nothing when the purchase already has one
+(AR-1674). The charge follows that run (`processing` → `posted`, or
+`rejected` when the run ends without a bill and no question waits).
 If you attach and stop, the receipt sits there and no agent will ever look at
 it. Full rules in [Receipts Management](receipts-management.md).
 
