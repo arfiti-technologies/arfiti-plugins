@@ -2,7 +2,7 @@
 
 ## Receipt status and agent authority
 
-The purchase projection distinguishes attached evidence (`draft`, Ready to submit, employee action) from `processing` (Sent for review) and `review` (Being reviewed).
+The purchase projection distinguishes attached evidence (`draft`, shown as Not sent for review, next action Send for review, employee action) from `processing` (Sent for review) and `review` (Being reviewed). On the dashboard an upload is sent in the same step (AR-1665), so `draft` there means a send that did not go through.
 
 For agent-bound workflow completion, current run authority is reloaded through the agent authority gate; authored agents still require their creator's current membership, while human submissions retain the human membership gate.
 
@@ -67,7 +67,7 @@ reconciliation can then apply both.
 
 | Door | What happens |
 |---|---|
-| Card expenses page: upload, then **Send for review** (or `card_transaction.submit_receipt`) | `receipt_status` → `processing`; a charge not yet grouped gets its purchase in the same transaction (the bill needs one to be linked to); one `bill.upload` event carrying the charge and its purchase goes to the bill agent; one bill session per charge (`bill:{entity}:receipt:{charge}`) |
+| Card purchases page: upload, which sends in the same step (AR-1665; **Send for review** retries a send that did not go through), or `card_transaction.submit_receipt` | `receipt_status` → `processing`; a charge not yet grouped gets its purchase in the same transaction (the bill needs one to be linked to); one `bill.upload` event carrying the charge and its purchase goes to the bill agent; one bill session per charge (`bill:{entity}:receipt:{charge}`) |
 | `receipts@`, and the receipt matches a card charge | The expense agent files it on the charge (`attach_receipt`) and submits it (`submit_receipt`): the same bill session as above |
 | `receipts@`, a supplier invoice to the company with no card charge | The expense agent hands it to the bill agent (`managed_agent_run.handoff`); the bill agent posts it as an ordinary bill |
 | `receipts@`, paid by an employee | The expense agent starts a draft claim for the employee (unchanged) |
@@ -139,6 +139,12 @@ nowhere else. Never leave one behind.
 Two steps, not one, on purpose: a partial set of photographs is never
 processed halfway. Attach every page, then submit once.
 
+The dashboard's own upload is the exception a person sees: since AR-1665 an
+upload on the card purchases page files the document and submits it in the
+same step (the page calls `submit_receipt` itself), and **Send for review**
+only appears when that send did not go through. `attach_receipt` through
+this connector is unchanged: it files only.
+
 So **every attach in this document is followed by a submit**, and yours must
 be too.
 
@@ -157,7 +163,8 @@ Both are normal. The same cardholder will use both in the same month.
 ### Path A — filed against a specific charge, then submitted
 
 The employee opens **Card expenses** (`/transactions/card-expenses`), finds
-their charge and uploads the file, then clicks **Send for review**; or the assistant
+their charge and uploads the file, which sends it in the same step (AR-1665;
+**Send for review** retries a send that did not go through); or the assistant
 calls `attach_receipt` and then `submit_receipt`. Because the charge was
 picked, there is no matching problem.
 
