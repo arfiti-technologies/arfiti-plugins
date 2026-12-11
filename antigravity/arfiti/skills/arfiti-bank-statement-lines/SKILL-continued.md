@@ -181,39 +181,49 @@ second bill or expense for the purchase, and do not ask whether it is booked.
 If a task this agent raised earlier about the same charge is still open,
 note in your report that the charge is now posted.
 
-### A look-back run
+### Open charges from earlier days
 
-A card run started by an import covers the days just imported. A charge it
-left open (waiting for a receipt the client's rules wait for, for a supplier
-the master-data agent created, for an answer) is in no later import run. The
-organisation may schedule a look back (`look_back: true` in the first
-message): the period then spans the open charges of the programme in the
-schedule's window, whatever day they were imported. Work every open charge in
-it the normal way (step 2, this step), and in addition:
+A card run is started for the days just imported (or a bill just linked). A
+charge an earlier run left open (waiting for a supplier the master-data agent
+created, for an answer, for a receipt the client's rules wait for) is in no
+later run's days, so every card run also covers the programme's charges still
+open from before them: `earlier_open_charges` in the first message counts
+them, and the period starts at the earliest. Work them the normal way (step 2,
+this step), and in addition:
 
-- First list the tasks still open for the entity,
-  `query("agent_request", filters={"legal_entity_id": X, "status": "pending"})`,
-  and note those whose `subject` is one of the period's card charges or a
+- First list the entity's tasks raised since the period starts, open and
+  answered: `query("agent_request", filters={"legal_entity_id": X, "status":
+  "pending"}, date_filters={"created_at": {"from": "<period_start>"}},
+  limit=100)`, and the same with `"status"` `"in_progress"` (open too),
+  `"completed"` and `"cancelled"`. Page each with `offset` (100, 200, ...)
+  until a page comes back with fewer than 100 rows: the tasks about the
+  oldest charges are the ones a first page misses. The list gives
+  `request_type`, `status`, `owner_agent_type` and `created_at` but not the
+  subject: read each candidate with `get_entity("agent_request", <id>)` for
+  its `request_data.subject`, `completed_at` and `updated_at`, and note those
+  whose `subject` (type and id) is one of the period's card charges or a
   supplier of one.
 - **What held a charge may be gone.** The supplier the master-data agent
-  created was approved since (`get_submissions(action="history",
-  workflow_id=<id>)` reads `approved`, or the vendor is now found), its
+  created was approved since (the vendor is now found; when a decision or an
+  answered task gives you its `workflow_id`,
+  `get_submissions(action="history", workflow_id=<id>)` reads `approved`), its
   purchase has a bill, or a person answered: post and match the charge now.
   An open task about it closes itself once the charge is posted; name the
   task in your report as no longer needed.
 - **Nothing changed.** A charge with an open task for the same question
   waits for that answer: do not raise another task and do not ask again.
+  The same holds for a task about it that a person already answered or
+  closed (`status` `completed` or `cancelled`, same `subject`): act on the
+  answer where you can (as for answered tasks, "Tasks for a person"); if the
+  charge still cannot be posted and its records have not changed since the
+  task's `completed_at` (its `updated_at` when that is empty): no document
+  filed on the charge or its purchase after it (by the document's
+  `created_at`), no bill linked to its purchase, the supplier still not
+  found; then do not ask again: leave it open and report it as
+  `person_task: answered <request_id> - records unchanged` (step 9's
+  exception).
 - **A charge waiting for a receipt** is decided by the client's rules, as in
-  any run. A rule may say to wait while the charge's month is open and to
-  ask when the month has ended: then raise ONE task for the month that lists
-  every charge of it still without a receipt and without an open task
-  (subject the earliest charge, the others named in `details`), never one per
-  charge. With no such rule a missing receipt holds nothing: post the charge
-  (the posting is provisional, and receipts are the bill agent's).
-
-How often a look back runs and how far back it reaches are the organisation's
-own schedule (`scheduled_job` for this agent: its cron and its `period`), not
-this skill's.
+  any run; reminders about receipts are not this agent's.
 
 ### Receipts are the bill agent's
 
@@ -369,7 +379,9 @@ task and whenever one is answered: an answer is a decision you act on, and a
 standing instruction in it is stored so it is not asked again.
 
 Nothing uploaded or received is skipped. Every item this session does not
-post or settle ends as a real task for a person, raised through the gateway
+post or settle ends as a real task for a person (the one exception: a card
+charge from earlier days whose task was answered while its records have not
+changed, "Open charges from earlier days"), raised through the gateway
 (`GUIDE_AGENT_REQUESTS.md`, "Review tasks any agent can raise"). Ask in a
 task, not in the session: the session ends and a later session continues
 from the answer.
@@ -469,6 +481,10 @@ decision (a required dimension for a kind of entry: step 5), which is one
 task for all of them; the per-line facts, candidates and what you will do
 with each answer go in `details` and `options`. There is still no
 operation that parks a line as `needs_review`; the task is what a person sees.
+The one exception is a card charge from earlier days whose task a person
+already answered or closed while its records have not changed ("Open charges
+from earlier days"): it raises no new task and is reported with
+`person_task: answered <request_id> - records unchanged`.
 
 ## Step 10: report
 
@@ -480,7 +496,7 @@ lines_considered: <n>
 batch_confirmed: <n>   posted_and_matched: <n> (by type)   matched_existing: <n>
 excluded: <n>          delegated_to_master_data: <n>
 person_task:            (one per open line: <request_id> <kind> line <id> - <decision needed>,
-                        or not_created - <refusal>)
+                        or not_created - <refusal>, or answered <request_id> - records unchanged)
 not_done: <n>          (each: line, reason, and its task id)
 statement_open_reasons: <get_entity("bank_statement").metadata.controls.reasons when the statement
                         is not reconciled, or none>

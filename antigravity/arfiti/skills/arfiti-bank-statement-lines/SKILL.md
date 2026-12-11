@@ -59,9 +59,9 @@ block: the client's rules for this session, with the same standing as
 bypass the gateway. Idempotency keys: `bank-<legal_entity_id>-<line id>-<step>`.
 Optional `answered_tasks: [<request ids>]`: tasks an earlier session raised
 that a person has answered ("Tasks for a person").
-Optional `look_back: true` with `card_program_id`: the organisation's
-schedule started this run to come back to card charges earlier runs left
-open ("A look-back run" under step 6).
+Optional `earlier_open_charges: <n>` with `card_program_id`: the period
+starts at the earliest card charge an earlier run left open, before the days
+this run was started for ("Open charges from earlier days" under step 6).
 
 ## The client's stored rules
 
@@ -153,7 +153,8 @@ posted and never needs a task. A row
 flagged earlier (`recon_status: "exception"`, `metadata.needs_review`) is
 still open: the flag is a note on the row, not a task. Work it like any other
 open row, and if it ends in a question, raise the person task unless one is
-already open for that card transaction.
+already open for that card transaction, or a person already answered one
+about it and its records have not changed ("Open charges from earlier days").
 
 ## Step 3: per bank line, in this order
 
