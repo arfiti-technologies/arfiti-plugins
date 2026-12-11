@@ -55,8 +55,13 @@ invoice is applied up to the open amount; the rest stays unapplied on the
 payment.
 
 **f. Refunds.** A customer refund that exactly offsets a receipt uses the
-refund form in step 6. A vendor refund against a charge has no offset
-operation: a `question` task.
+refund form in step 6. A card charge refunded in full on a bank line (a
+`CARD_EXPENSE` posted from a bank statement line, crediting the charge's
+expense, with no card row) uses the card refund link in step 6, only when
+exactly one open charge of that vendor, currency and amount is dated on or
+before the refund; two or more, or none: an `ambiguous_match` task naming
+them (never choose by date). A partial refund, or any other vendor refund
+against a charge: a `question` task.
 
 **When nothing fits** (a payment with no open document, an invoice with no
 payment): leave it open; its counterpart may not have arrived. An invoice
@@ -101,8 +106,9 @@ Several payments to one invoice: one call per payment, each with its own
 reconciliation run, shown on the runs page as agent activity and linked to
 this session:
 
-- An AR refund offset (`refund_transaction_id`) is a match of the `ar` run
-  like any other: it opens it or joins it with the same fields.
+- A refund offset (`refund_transaction_id`) is a match of its scope's run
+  like any other (`ar` for a receipt and refund, `ap` for a card refund
+  link): it opens it or joins it with the same fields.
 - The **first** non-card payment match of the session adds
   `"open_run": true` and
   `"run_reference": {"runtime": "managed_agents", "session_id": "<managed_session_id from the kickoff>"}`.
@@ -187,6 +193,16 @@ Purchase"):
 `applications`, only when refund and receipt are the same customer, currency
 and absolute amount (`GUIDE_RECONCILIATION.md`, "Explicit receipt/refund
 offset").
+
+**Card refund link** (scope `ap`): `"source_transaction_id": <the charge's
+CARD_EXPENSE>`, `"refund_transaction_id": <the refund's CARD_EXPENSE posted
+from a bank line>`, no `applications`. The server refuses it unless both are
+posted and unreversed with no live application or amount paid, the charge
+the only card charge of its purchase, same vendor, currency and
+absolute amount, the refund not dated before the charge, and the refund
+credits exactly what the charge debited (only the cash accounts may differ).
+The purchase then reads fully refunded (`GUIDE_CARD_MANAGEMENT.md`, "Refund
+on a bank line").
 
 **Card scope**: a feed line with `recon_status = "pending_recon"` whose
 `CARD_EXPENSE` the evidence identifies (same card, amount, date and merchant,

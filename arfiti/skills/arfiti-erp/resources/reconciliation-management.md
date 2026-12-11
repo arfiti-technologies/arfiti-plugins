@@ -854,7 +854,8 @@ submit(object_type="reconciliation", operation="finalize", data=JSON.stringify({
 
 Only your own open run in the same entity and scope can be joined; the
 refusal says why otherwise (closed, opened by someone else, another entity).
-Not for `purchase_id` or `refund_transaction_id` matches. The run records who
+Not for `purchase_id` matches; refund offsets (`refund_transaction_id`, AR or
+a card refund link in AP) join runs like payment matches. The run records who
 submitted: a person's matches show as Manual on the runs page, an agent signed
 in as its own user shows as Agent. A Managed Agents session may add
 `run_reference: {runtime: "managed_agents", session_id: "sesn_..."}` when it

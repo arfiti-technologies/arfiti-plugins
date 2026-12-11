@@ -68,6 +68,39 @@ agent signed in as its own user is refused these four actions whether or not
 it sends one. The admin dashboard shows the documentation state but takes no
 review decision: this read-review-submit through MCP is the way.
 
+### A card charge refunded on a bank line
+
+A merchant refund sometimes comes back on the bank account instead of the
+card: it is posted from the bank statement line as a `CARD_EXPENSE` with the
+card sides reversed (debit the bank, credit the charge's expense account),
+and it has no card row of its own. Link it to the charge it refunds:
+
+```javascript
+submit(object_type="reconciliation", operation="match", data=JSON.stringify({
+  scope: "ap", legal_entity_id: 40,
+  source_transaction_id: 14103,   // the charge (CARD_EXPENSE from a card row)
+  refund_transaction_id: 14150,   // the refund (CARD_EXPENSE from bank line 1619)
+  notes: "Peetri Pizza refunded on the Wise account"
+}))
+```
+
+The server refuses the pair unless both are posted and unreversed with no
+live application or amount paid, the charge is the only card charge of its
+purchase (one leg of a split capture goes to a person), they share vendor, currency and absolute amount, the
+refund is not dated before the charge, and the refund credits exactly what
+the charge debited (the cash accounts may differ: card clearing on the
+charge, the bank on the refund). It posts nothing. The purchase then reads
+documentation `not_required`, settlement `settled`, next action `none`,
+resolution `fully_refunded`, and stops asking for a receipt. Undo with
+`reconciliation.unmatch` scope `ap` on the charge with an
+`undo_effective_date`.
+
+Which charge a refund belongs to is a decision, never a guess: with two or
+more open charges of the same vendor, currency and amount, a person picks
+(the bank agent links on its own only when there is exactly one). A partial
+refund is not linked this way: it is settled against the supplier's credit
+note, which is not built yet; until then a finance person decides it.
+
 Use the backend purchase workspace and shared matching decision; do not implement a competing card matcher in conversation. Preserve provider rows and show net purchase spend. Reference conflicts and competing candidates require review. A paid/settled item can still lack documentation; attach missing source evidence to the existing bill. Evidence review and waiver use `card_purchase.manage` with the current version, evidence fingerprint and reason (above); grouping uses the current version and reason. Never infer write-off authority from matching tolerance.
 
 Receipt follow-up belongs to the purchase obligation, with one owner and deduplicated reminder stages. Automation and delivery are report-only until the entity rollout settings are explicitly enabled. Statement coverage and opening/movement/closing balance controls must pass independently of agent match counts. August deletion/replay requires its own reviewed manifest and explicit authorization through transaction.delete; implementation permission does not authorize it.

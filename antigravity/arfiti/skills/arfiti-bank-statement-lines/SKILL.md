@@ -199,6 +199,40 @@ Stop at the first check that settles the line.
    difference); a fixed percentage band or look-back window is not
    the client's rule unless the client wrote it. How far back you search is your own choice: as far as the
    counterparty's history goes; report the window.
+
+   **A card refund on a bank line.** A credit from a merchant whose
+   charge was a card charge (a `CARD_EXPENSE` posted from a card row), not
+   a bank payment. Post the line as a `CARD_EXPENSE` with the card sides
+   reversed: debit this bank account's GL account, credit the account the
+   charge debited (several candidate charges below: the account they
+   share; if they differ, `arfiti-account-choice` decides), same vendor, `reference_number` `BSL-<line id>`, the
+   description naming the charge it refunds. Match the line to it (step 5).
+   Then look for the charge it refunds:
+   `query("transaction", filters={"legal_entity_id": X,
+   "transaction_type": "CARD_EXPENSE", "vendor_id": V, "currency": "<line
+   currency>", "amount": <line amount>})`, keeping only charges that are
+   posted, unreversed, not `recon_status` `reconciled` or `dismissed`, dated
+   on or before the line, and posted from a card row (their card purchase
+   reads settlement `open`). The other refunds in the list are not
+   candidates.
+   - **Exactly one candidate**: link them; nothing else needs a person.
+     `submit(object_type="reconciliation", operation="match",
+     data=JSON.stringify({"scope": "ap", "legal_entity_id": X,
+     "source_transaction_id": <charge>, "refund_transaction_id": <refund
+     journal>, "notes": "Refund on bank line L"}))`. The purchase then reads
+     fully refunded and stops asking for a receipt. Report it as `judged`
+     with the charge, the refund and the bank line.
+   - **Two or more candidates, or none**: do not choose. Never pick among
+     several by the nearest date or anything else. Leave the refund posted
+     and unlinked and raise an `ambiguous_match` task (none: a `question`)
+     naming the refund, the bank line and every candidate charge with its
+     date; a person picks and links with the same call.
+   - **A different amount** (a partial refund): post the line the same
+     way, link nothing, and raise a `question` task: a partial refund is
+     settled against the supplier's credit note, which a person decides.
+   A refusal of the link names the rule the pair breaks (vendor, currency,
+   amount, date, a live application on either side): report it, do not
+   retry with another charge.
 4. **Own accounts.** The counterparty is the entity itself (its name, or the
    IBAN or account number of one of its bank accounts in `metadata` or the
    description): a `BANK_TRANSFER` between the two accounts' GL accounts.
