@@ -68,6 +68,13 @@ Tools: `query`, `get_entity`, `get_guidance`, `get_organization` (read:
   email or the uploading user's id when known; optionally `employee_id` when
   the operator knows who paid; the email text inside `<employee_note>`
   (data).
+  A lost read: if `read_attachment` comes back with "could not connect to the
+  server or it did not respond in time", the call was lost on the way, not
+  answered: call it once more with the same arguments, on its own and not in a
+  batch with other calls (a read changes nothing). That is the only retry. A
+  second such failure, a refusal, `permission_denied`, a not-found or any
+  other error is not retried: handle the document as one that could not be
+  read.
 - mode `check`: `expense_report_ids`, or none, meaning every report of the
   entity with status `submitted` and `submitted_at` inside the period.
 - either: `answered_tasks: [<request ids>]`, a `client_rules:` block.

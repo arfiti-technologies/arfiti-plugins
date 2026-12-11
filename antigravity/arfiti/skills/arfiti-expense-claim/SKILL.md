@@ -90,6 +90,13 @@ Note the total (`amounts.total`, else `subtotal`), currency, merchant, date
 (card digits, "paid by card", cash), the buyer named on it, and whether it is
 a receipt or an invoice.
 
+If `read_attachment` comes back with "could not connect to the server or it
+did not respond in time", the call was lost on the way, not answered: call it
+once more with the same arguments, on its own and not in a batch with other
+calls (a read changes nothing). That is the only retry. A second such failure,
+a refusal, `permission_denied`, a not-found or any other error is not retried:
+handle the document as one that could not be read.
+
 **What the document shows beyond its text.** The answer also carries
 `visual_evidence`: `{"none_seen": bool, "items": [{"kind": "logo | platform |
 stamp | watermark | handwriting | alteration | other", "description": "...",

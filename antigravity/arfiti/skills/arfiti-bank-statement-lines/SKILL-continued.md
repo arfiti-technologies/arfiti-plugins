@@ -181,6 +181,40 @@ second bill or expense for the purchase, and do not ask whether it is booked.
 If a task this agent raised earlier about the same charge is still open,
 note in your report that the charge is now posted.
 
+### A look-back run
+
+A card run started by an import covers the days just imported. A charge it
+left open (waiting for a receipt the client's rules wait for, for a supplier
+the master-data agent created, for an answer) is in no later import run. The
+organisation may schedule a look back (`look_back: true` in the first
+message): the period then spans the open charges of the programme in the
+schedule's window, whatever day they were imported. Work every open charge in
+it the normal way (step 2, this step), and in addition:
+
+- First list the tasks still open for the entity,
+  `query("agent_request", filters={"legal_entity_id": X, "status": "pending"})`,
+  and note those whose `subject` is one of the period's card charges or a
+  supplier of one.
+- **What held a charge may be gone.** The supplier the master-data agent
+  created was approved since (`get_submissions(action="history",
+  workflow_id=<id>)` reads `approved`, or the vendor is now found), its
+  purchase has a bill, or a person answered: post and match the charge now.
+  An open task about it closes itself once the charge is posted; name the
+  task in your report as no longer needed.
+- **Nothing changed.** A charge with an open task for the same question
+  waits for that answer: do not raise another task and do not ask again.
+- **A charge waiting for a receipt** is decided by the client's rules, as in
+  any run. A rule may say to wait while the charge's month is open and to
+  ask when the month has ended: then raise ONE task for the month that lists
+  every charge of it still without a receipt and without an open task
+  (subject the earliest charge, the others named in `details`), never one per
+  charge. With no such rule a missing receipt holds nothing: post the charge
+  (the posting is provisional, and receipts are the bill agent's).
+
+How often a look back runs and how far back it reaches are the organisation's
+own schedule (`scheduled_job` for this agent: its cron and its `period`), not
+this skill's.
+
 ### Receipts are the bill agent's
 
 A receipt submitted for a card charge goes to the bill agent, not to this

@@ -4,6 +4,17 @@
 
 The built-in bank and card pipeline is removed. A managed agent does this work through the public tools and raises a review
 task when it cannot decide; see "How the managed agents work" in agent-management.md.
+
+A card run started by an import covers the days just imported. To have charges
+left open by earlier runs (waiting for a receipt, a supplier approval or an
+answer) looked at again, schedule a card look back for
+`bank_transaction_processor`: `submit(object_type="scheduled_job",
+operation="create", ...)` with `job_name`, `agent_type`
+`"bank_transaction_processor"`, the `cron_expression` you want and a
+`job_payload` of `{"period": "previous_month"}` (or
+`current_month`, `all_open`, or `period_start` and `period_end`), optionally
+`"card_program_id"`, and the entity in `legal_entity_ids`. How often and how far
+back are your choice; none is set up by default.
 The rest of this section describes runs the built-in pipeline left behind.
 
 For Bank pipeline 1.1.0, dependency completion means a stored, currently verified

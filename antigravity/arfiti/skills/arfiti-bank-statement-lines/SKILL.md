@@ -59,6 +59,9 @@ block: the client's rules for this session, with the same standing as
 bypass the gateway. Idempotency keys: `bank-<legal_entity_id>-<line id>-<step>`.
 Optional `answered_tasks: [<request ids>]`: tasks an earlier session raised
 that a person has answered ("Tasks for a person").
+Optional `look_back: true` with `card_program_id`: the organisation's
+schedule started this run to come back to card charges earlier runs left
+open ("A look-back run" under step 6).
 
 ## The client's stored rules
 
@@ -141,9 +144,12 @@ adds `reference_number`, `external_reference`, `currency` and `metadata`
 
 Card: `query("card_transaction", filters={"legal_entity_id": X,
 "card_program_id": P})` for the period, with no `recon_status` filter. The
-open rows are those with no `posted_transaction_id`, a `posting_status` other
-than `excluded` and a non-zero amount, whatever their `recon_status`
-(`pending_recon`, `exception` or anything else). A row
+open rows are those with a `status` of `posted`, `settled` or `disputed`, no
+`posted_transaction_id`, a `posting_status` other than `excluded` and a
+non-zero amount, whatever their `recon_status`
+(`pending_recon`, `exception` or anything else). A `pending`, `authorized`,
+`declined` or `reversed` row is an authorisation, not a charge: it is never
+posted and never needs a task. A row
 flagged earlier (`recon_status: "exception"`, `metadata.needs_review`) is
 still open: the flag is a note on the row, not a task. Work it like any other
 open row, and if it ends in a question, raise the person task unless one is

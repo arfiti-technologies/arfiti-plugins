@@ -159,10 +159,15 @@ file). Use it:
 
 - Pass `storage_url` and `content_type` exactly as the first message gives
   them; never retype, normalise or transliterate a URL.
-- If `read_attachment` fails with a setup or service error (authentication,
-  invalid API key, timeout, server error, or "Document extraction incomplete
-  (stop_reason=max_tokens)", which repeats identically on every attempt),
-  make exactly one call: do not retry on your own and do not
+- If `read_attachment` comes back with "could not connect to the server or it
+  did not respond in time", the call was lost on the way, not answered: call
+  `read_attachment` once more with the same arguments, on its own and not in a
+  batch with other calls. A read changes nothing, so a second call is safe.
+  This is the only retry.
+- If the second read fails as well, or the read fails with any other setup or
+  service error (authentication, invalid API key, server error, a refusal, or
+  "Document extraction incomplete (stop_reason=max_tokens)", which repeats
+  identically on every attempt), do not retry again and do not
   look for other sources: report `status: failed` with the error text and post
   nothing. Without the document there is no vendor, amount or date to post;
   never derive them from a file name. If a later message in the session says

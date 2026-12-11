@@ -75,6 +75,13 @@ Collect only what the rules (or, with no rules, the "system" rows) need.
 | An amount above a figure the company set | The rule's figure against the line, total or month | Yes, when the rule states the figure |
 | Who the employee is (role, department, grade) | `job_title`, `department`, custom fields on the employee | Partly: grade or band only if the company keeps it as a custom field |
 
+If `read_attachment` comes back with "could not connect to the server or it
+did not respond in time", the call was lost on the way, not answered: call it
+once more with the same arguments, on its own and not in a batch with other
+calls (a read changes nothing). That is the only retry. A second such failure,
+a refusal, `permission_denied`, a not-found or any other error is not retried:
+handle the document as one that could not be read.
+
 Not readable through the tools today, so a rule that needs it is answered
 `cannot_tell`, naming what is missing: travel bookings and itineraries,
 calendars and leave, whether a meal was provided beyond the per diem's

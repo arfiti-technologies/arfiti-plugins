@@ -27,7 +27,13 @@ the receivable, the other bank account or a posting profile.
   merchant name, category (`merchant_category_code` and description), city
   and country, amount, currency, date, cardholder, and the receipt if one is
   attached (`get_entity("card_transaction", C)`, then `read_attachment`); for
-  a bill line the line text, the document and the supplier.
+  a bill line the line text, the document and the supplier. If
+  `read_attachment` comes back with "could not connect to the server or it did
+  not respond in time", the call was lost on the way, not answered: call it
+  once more with the same arguments, on its own and not in a batch with other
+  calls (a read changes nothing). That is the only retry. A second such
+  failure, a refusal, `permission_denied`, a not-found or any other error is
+  not retried: go on without the receipt and say it could not be read.
 - The vendor, if there is one. Find it first, the way the calling skill says
   (tax or registration number, then name and aliases). A merchant name is
   often a trading name plus a city: search the distinctive part
