@@ -592,11 +592,13 @@ manage_connectors(action, connector_id?, legal_entity_id?, bank_account_id?, ...
 
 Read actions (`get_connectors`): `fx_quote`, `get`
 
-Write actions (`manage_connectors`): `activate`, `deactivate`, `process_bank_lines`, `register`, `sync_accounting_data`, `sync_bank_statements`, `sync_card_transactions`, `sync_cards`, `sync_exchange_rates`
+Write actions (`manage_connectors`): `activate`, `clear_submitter`, `deactivate`, `process_bank_lines`, `register`, `set_submitter`, `sync_accounting_data`, `sync_bank_statements`, `sync_card_transactions`, `sync_cards`, `sync_exchange_rates`
 
 > **`action="register"` requires write permission** AND a `legal_entity_id` within the caller's entity scope. Read-only callers or callers scoped to a different entity are rejected before any credential is stored.
 
 > **Who may run the syncs (AR-1599).** `sync_bank_statements`, `sync_card_transactions` and `process_bank_lines` write statement lines or hand them to the bank agent, which posts from them: they need `accounting:write` or `banking:write` (the bank-line floor). `sync_cards` and `sync_exchange_rates` need write authority (no domain permission applies). A read-only key, or a writer without the permission, is refused with `permission_denied` before any provider call, write or agent event. A caller limited to some legal entities is also refused a connector, bank account or card program of another entity. A scheduled bank sync runs as the person who saved the schedule, with their current role.
+
+> **The KMD submitter (AR-1679).** `set_submitter` records, once, the person named as submitter of an Estonian company's VAT return (KMD) on its EMTA tax filing connection (`emta_tax_filing`): the person whose e-MTA accountant package or KMD management covers the company. It is the company's choice, so ask, never guess. The code is stored encrypted; answers, the connection's health and the audit log show only its last four digits. `tax_return.transmit` puts it in a KMD file that names no submitter (a code in the file still wins) and keeps the sent file on the return with that code masked. There is one per legal entity: recording it on one EMTA connection removes it from the entity's others, and `clear_submitter` removes it from all of them, so the person sent is always the one last recorded. Both need the authority to send the KMD (`tax_return.transmit`), and a caller limited to some legal entities only reaches its own entities' connections.
 
 ```javascript
 manage_connectors("register", legal_entity_id=9, connector_code="revolut_main",

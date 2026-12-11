@@ -23,7 +23,7 @@ namespace** (the schema has no `targetNamespace`).
 ```
 vatDeclaration                     (root, no namespace)
 ├── taxPayerRegCode                 mandatory — reg/personal code
-├── submitterPersonCode             optional — required for the machine interface
+├── submitterPersonCode             optional — required for the machine interface (Arfiti fills in the person recorded on the EMTA tax filing connection when the file names none)
 ├── year                            mandatory
 ├── month                           mandatory (1–12)
 ├── declarationType                 mandatory — 1 = normal, 2 = bankruptcy

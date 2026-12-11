@@ -171,9 +171,14 @@ On success it writes:
 
 ## Phase 7 — File & confirm
 
-**Send directly (where the server is connected to EMTA over X-tee).** Generate the
-XML with the user's `submitter_person_code` (the person who will confirm it; ask,
-never guess), then `submit(object_type="tax_return", operation="transmit", data={"return_id": …, "xml_content":
+**Send directly (where the server is connected to EMTA over X-tee).** EMTA needs the
+person who will confirm the return (`submitter_person_code`). Read the entity's EMTA tax
+filing connection first (`get_connectors(action="get", connector_id=…)`): when its
+`config.submitter` shows one (last four digits only), generate the XML without a
+submitter and Arfiti adds the recorded person when sending. Otherwise ask the user (never
+guess), generate the XML with their code, and offer to record it once with
+`manage_connectors(action="set_submitter", connector_id=…, submitter_person_code=…)`
+so the next month needs no question. Then `submit(object_type="tax_return", operation="transmit", data={"return_id": …, "xml_content":
 "<vatDeclaration_YYYYMM_{REGCODE}.xml>"})` and `submit(object_type="tax_return", operation="sync_status",
 data={"return_id": …})` until it answers. It always arrives as a **draft**; on
 `rejected`, fix the listed EMTA rules and send again. The user then confirms the
