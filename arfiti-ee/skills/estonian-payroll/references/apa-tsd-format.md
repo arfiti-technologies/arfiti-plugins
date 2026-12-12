@@ -8,7 +8,11 @@ from the payments; the accountant confirms it. The legacy `<tsd_vorm>` annex
 XML and the annex CSV are rejected for these periods. Annexes 3–8 and INF1 stay
 on the legacy form for now (moving in 2027–2028).
 
-Generator: `scripts/generate_tsd_apa.py`. Reference file: the file e-MTA
+Generator: `scripts/generate_tsd_apa.py`. Its input, with every tax amount, is
+written by `scripts/calculate_payroll.py` from the payroll facts (a `tsd` block
+in the facts → `tsd_input` / `--tsd-output`); never type the amounts by hand.
+The calculator reproduces the reference file below byte for byte from facts
+alone. Reference file: the file e-MTA
 accepted for Arfiti Technologies OÜ on 02.11.2026 (fixture
 `scripts/fixtures/apa_tsd_accepted_2026-11_synthetic.xml`, personal codes
 replaced).
@@ -90,8 +94,9 @@ Estonian A1 it carries social tax and premiums but no income tax or exemption;
 with a foreign A1 only income tax. `120` salary to a non-resident: no funded
 pension; the basic exemption only for an EEA resident with a valid residence
 certificate (EMTA checks, KR_MVT_06/07). Types that allow a tax-treaty rate
-(e.g. `150` artists, `123` service contracts) are not recomputed: EMTA checks
-the rate against the treaty (KR_TM_3).
+(e.g. `150` artists, `123` service contracts) are recomputed only when the
+input states the rate it used (`check_rates.income_tax`, which
+`calculate_payroll.py` writes); EMTA checks the rate against the treaty (KR_TM_3).
 
 Accepted in EMTA's test environment on 2026-11-11: salaries (`120`) to
 non-residents with Estonian personal codes and with an MRR code, tax residence
@@ -119,6 +124,18 @@ rule code in its message: KR_VALIDATE_XBRL_FILE_7 (one month), KR_XBRL_VALJAMAKS
 KR_YLD_11, KR_YLD_25, KR_SM_04, KR_TK_3, KR_TTK_2, KR_MVT_08, KR_KOOND_02, KR_TM_4.
 Rules that need EMTA's registers (pension obligation, residency, earlier filings)
 are checked by e-MTA on import.
+
+The amount checks use `scripts/ee_tax_math.py`, the module `calculate_payroll.py`
+calculates with, so the declaration is checked exactly as the books were worked
+out (to the cent, ±0.02). The payment-type matrix rate is binding wherever the
+matrix states one: a `check_rates.social_tax` or `income_tax` that differs from
+it is refused. What the matrix does not hold comes from the input:
+`check_rates.unemployment_employee` / `unemployment_employer`, a treaty
+`check_rates.income_tax` (between 0 and the type's standard rate) and the file's
+`basic_exemption_monthly_max` (positive), which `calculate_payroll.py` fills with
+the rates it applied from the organisation's configuration. Without them (input
+written by hand) the defaults in `ee_tax_math.CHECK_DEFAULTS` apply. Neither key
+is written to the file.
 
 ## Corrections and the action of each payment
 

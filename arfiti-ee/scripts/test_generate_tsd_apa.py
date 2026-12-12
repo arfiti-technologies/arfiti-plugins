@@ -208,6 +208,63 @@ class ArithmeticTest(unittest.TestCase):
             d["payments"].append(second)
         self.assertIn("KR_KOOND_02", _errors_with(mutate))
 
+    def test_stated_rates_replace_the_defaults(self):
+        # Unemployment at 2% / 1% stated by the calculation: 900 → 18.00 / 9.00, income
+        # (900 − 18 − 18 − 700) × 22% = 36.08. Without the stated rates the defaults refuse it.
+        def mutate(d, stated):
+            d["payments"][1].update(unemployment_employee=18.00, unemployment_employer=9.00, income_tax=36.08)
+            if stated:
+                d["payments"][1]["check_rates"] = {"unemployment_employee": "0.02",
+                                                   "unemployment_employer": "0.01"}
+        self.assertEqual(_errors_with(lambda d: mutate(d, True)), "")
+        errors = _errors_with(lambda d: mutate(d, False))
+        self.assertIn("KR_TK_3", errors)
+        self.assertIn("KR_TTK_2", errors)
+
+    def test_stated_basic_exemption_cap_replaces_the_default(self):
+        def mutate(d):
+            d["payments"][0]["tax_free_items"] = [{"code": "610", "amount": 750.00}]
+            d["payments"][0]["income_tax"] = 496.69  # (3069.07 − 61.38 − 750) × 22%
+            d["payments"][1]["tax_free_items"] = []
+            d["payments"][1]["income_tax"] = 190.87  # (900 − 18 − 14.40) × 22%
+        self.assertIn("KR_KOOND_02", _errors_with(mutate))
+        self.assertEqual(_errors_with(lambda d: (mutate(d), d.update(basic_exemption_monthly_max="750"))), "")
+
+    def test_an_unknown_check_rate_is_refused(self):
+        errors = _errors_with(lambda d: d["payments"][0].update(check_rates={"pension": "0.02"}))
+        self.assertIn("check_rates.pension", errors)
+
+    def test_a_stated_rate_cannot_replace_the_matrix_rate(self):
+        # Type 21 carries 33% social tax and 22% income tax in the matrix: a stated 20% / 0%
+        # is refused, never used to accept a lower amount.
+        def social(d):
+            d["payments"][0].update(social_tax=613.81, check_rates={"social_tax": "0.20"})
+        errors = _errors_with(social)
+        self.assertIn("check_rates.social_tax 0.2 differs from the matrix rate 0.33", errors)
+        self.assertIn("KR_SM_04", errors)
+        errors = _errors_with(lambda d: d["payments"][0].update(income_tax=0, check_rates={"income_tax": "0"}))
+        self.assertIn("differs from the matrix rate 0.22", errors)
+        self.assertIn("KR_TM_4", errors)
+        self.assertEqual(_errors_with(lambda d: d["payments"][0].update(
+            check_rates={"social_tax": "0.33", "income_tax": "0.22"})), "")
+
+    def test_malformed_check_rates_are_errors_not_crashes(self):
+        for value in ({"social_tax": "abc"}, {"unemployment_employee": "-0.5"}, {"unemployment_employer": "2"},
+                      ["0.33"], "0.33"):
+            with self.subTest(value=value):
+                self.assertTrue(_errors_with(lambda d: d["payments"][1].update(check_rates=value)))
+
+    def test_basic_exemption_cap_must_be_positive(self):
+        for value in ("-1", "0", "abc"):
+            with self.subTest(value=value):
+                self.assertIn("must be a positive amount",
+                              _errors_with(lambda d: d.update(basic_exemption_monthly_max=value)))
+
+    def test_the_tolerance_is_two_cents(self):
+        # Social tax of payment 1 is 297.00 exactly: 297.02 passes, 297.03 is refused.
+        self.assertEqual(_errors_with(lambda d: d["payments"][1].update(social_tax=297.02)), "")
+        self.assertIn("KR_SM_04", _errors_with(lambda d: d["payments"][1].update(social_tax=297.03)))
+
     def test_negative_amounts_are_refused(self):
         self.assertIn("gross must be > 0", _errors_with(lambda d: d["payments"][0].update(gross=-10)))
 
@@ -410,6 +467,25 @@ class SchemaTest(unittest.TestCase):
             valid, messages = validate_tsd_apa.validate_file(path)
         self.assertFalse(valid)
         self.assertTrue(any("defaultCurrency" in m for m in messages))
+
+    def test_validates_when_the_plugin_path_has_a_space(self):
+        # XML_CATALOG_FILES is space-separated: a plain path with a space split
+        # into two catalogs, the offline XBRL schemas were not found and a valid
+        # file was reported INVALID. The catalog is passed as a file: URI.
+        import importlib.util
+        import shutil
+        with tempfile.TemporaryDirectory() as tmp:
+            scripts = Path(tmp) / "plugin folder" / "scripts"
+            shutil.copytree(HERE / "schemas", scripts / "schemas")
+            shutil.copy(HERE / "validate_tsd_apa.py", scripts / "validate_tsd_apa.py")
+            spec = importlib.util.spec_from_file_location("validate_tsd_apa_spaced", scripts / "validate_tsd_apa.py")
+            spaced = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(spaced)
+            self.assertIn(" ", str(spaced.CATALOG))
+            fixture = scripts / "accepted file.xml"
+            shutil.copy(ACCEPTED_SYNTHETIC, fixture)
+            valid, messages = spaced.validate_file(fixture)
+        self.assertTrue(valid, "\n".join(messages[:5]))
 
 
 class OldGeneratorIncomeTaxCheckTest(unittest.TestCase):

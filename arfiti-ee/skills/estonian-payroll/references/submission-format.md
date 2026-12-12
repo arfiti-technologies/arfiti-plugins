@@ -4,7 +4,11 @@
 
 ## Overview
 
-After calculating payroll for all employees, submit the results to the ERP backend via the `submit` MCP tool. The backend validates the calculations and stores them in the payroll run.
+`scripts/calculate_payroll.py` writes this payload (`--payload-output`, or
+`submit_calculation` in its result file). Submit it unchanged via the `submit`
+MCP tool; do not build or edit it by hand. This page documents the format so you
+can read it. The backend checks the arithmetic identities below and stores the
+results in the payroll run; it does not check the tax amounts against the rates.
 
 ## MCP Tool Call
 
@@ -12,7 +16,7 @@ After calculating payroll for all employees, submit the results to the ERP backe
 submit(
     object_type="payroll_run",
     operation="submit_calculation",
-    data=json.dumps(payload)
+    data=<the content of the payload file the script wrote>
 )
 ```
 
@@ -36,7 +40,7 @@ submit(
                     "category": "employee_deduction",
                     "amount": "588.28",
                     "side": "CR",
-                    "description": "Income tax (tulumaks) 22%"
+                    "description": "Income tax 22%"
                 },
                 {
                     "line_type": "unemployment_employee",
@@ -57,7 +61,7 @@ submit(
                     "category": "employer_tax",
                     "amount": "1155.00",
                     "side": "BOTH",
-                    "description": "Social tax (sotsiaalmaks) 33%"
+                    "description": "Social tax 33%"
                 },
                 {
                     "line_type": "unemployment_employer",
@@ -67,13 +71,27 @@ submit(
                     "description": "Unemployment insurance (employer) 0.8%"
                 }
             ],
-            "deduction_details": [],
+            "unemployment_tax_employee": "56.00",
+            "pension_contribution": "70.00",
+            "employer_social_tax": "1155.00",
+            "employer_unemployment": "28.00",
             "metadata": {
                 "country": "EE",
-                "basic_exemption_applied": true,
-                "basic_exemption_amount": "700.00",
-                "pension_tier": "2%",
-                "taxable_income": "2674.00"
+                "calculator": "arfiti-ee/scripts/calculate_payroll.py",
+                "residency": "resident",
+                "pension_rate": "0.02",
+                "unemployment_applies": true,
+                "income_tax": "588.28",
+                "payments": [
+                    {
+                        "line_id": "Payroll-42-E50",
+                        "payment_type_code": "10",
+                        "gross": "3500.00",
+                        "social_tax_base": "3500.00",
+                        "taxable_income": "2674.00",
+                        "tax_free_items": [{"code": "610", "amount": "700.00"}]
+                    }
+                ]
             }
         }
     ]
@@ -122,80 +140,65 @@ submit(
 | `deduction_type` | string | Yes | From employee_deductions taxonomy (e.g., `pension_iii`, `court_enforcement`) |
 | `deduction_name` | string | Yes | Human-readable name |
 | `amount` | decimal | Yes | Deduction amount (>= 0) |
-| `is_pre_tax` | bool | No | Whether deducted before income tax calculation |
+| `is_pre_tax` | bool | No | Always `false` from the script: a deduction never lowers Estonian income tax at source (a pre-tax one stops the script) |
 | `master_vendor_id` | int | No | Vendor to pay (overrides payroll_vendor_config) |
 | `payable_account_number` | string | No | GL account for liability |
 | `expense_account_number` | string | No | GL account for employer expense |
 
 ## Validation Rules
 
-The backend validates the following before accepting:
+The backend validates the following before accepting (`mcp-server/src/validators/payroll.py`):
 
-1. **Net pay formula**: `|net_pay - (gross_pay - total_employee_taxes - total_deductions)| <= 0.02`
-2. **Employee tax sum**: `|sum(tax_lines where category=employee_deduction) - total_employee_taxes| <= 0.02`
-3. **Employer tax sum**: `|sum(tax_lines where category=employer_tax) - total_employer_taxes| <= 0.02`
-4. **Employee exists**: Each `employee_id` must be an active employee in the entity
-5. **Run status**: Payroll run must be `draft` or `calculated`
+1. **Net pay formula**: `net_pay = gross_pay - total_employee_taxes - total_deductions`, to the cent
+2. **Employee tax sum**: `sum(tax_lines where category=employee_deduction) = total_employee_taxes`, to the cent
+3. **Employer tax sum**: `sum(tax_lines where category=employer_tax) = total_employer_taxes`, to the cent
+4. **Deduction sum**: `sum(deduction_details) = total_deductions`; `deduction_details` required when it is positive
+5. **Sides**: `employee_deduction` lines are `CR`, `employer_tax` lines are `BOTH`
+6. **Employee exists**: Each `employee_id` must be an active employee in the entity
+7. **Run status**: Payroll run must be `draft` or `calculated`
+
+It does not check any tax amount against a rate: a payload whose figures add up
+is accepted whatever the rates. That is why the figures come from the script.
 
 ## Example with Voluntary Deductions
 
-Employee with III pillar pension (pre-tax) and court enforcement (post-tax):
+Salary of EUR 4,000, funded pension 4%, basic exemption 700, a court order of
+EUR 500 and a III pillar contribution of EUR 200 the employee pays from net pay
+(both `is_pre_tax: false`). The script's trace:
 
-Calculation:
-- Gross: EUR 4,000.00
-- Unemployment EE: 4000 x 1.6% = EUR 64.00
-- Pension II: 4000 x 4% = EUR 120.00
-- Pre-tax deductions: EUR 200.00 (III pillar pension)
-- Taxable: 4000 - 64 - 120 - 200 - 700 = EUR 2,916.00
-- Income tax: 2916 x 22% = EUR 641.52
-- Post-tax deductions: EUR 500.00 (court enforcement)
-- Total employee taxes: 64 + 120 + 641.52 = EUR 825.52
-- Total deductions: 200 + 500 = EUR 700.00
-- Net pay: 4000 - 825.52 - 700 = EUR 2,474.48
-- Social tax: 4000 x 33% = EUR 1,320.00
-- Unemployment ER: 4000 x 0.8% = EUR 32.00
-- Total employer taxes: 1320 + 32 = EUR 1,352.00
+- Funded pension: 4000 × 4% = 160.00
+- Unemployment (employee): 4000 × 1.6% = 64.00
+- Income tax: max(4000 − 160 − 64 − 700, 0) × 22% = 676.72 (deductions do not lower it)
+- Deductions: 500.00 + 200.00 = 700.00
+- Net pay: 4000 − 900.72 − 700 = 2,399.28
+- Social tax: 4000 × 33% = 1,320.00; unemployment (employer): 4000 × 0.8% = 32.00
 
 ```json
 {
     "employee_id": 51,
     "gross_pay": "4000.00",
     "regular_pay": "4000.00",
-    "total_employee_taxes": "825.52",
+    "total_employee_taxes": "900.72",
     "total_employer_taxes": "1352.00",
     "total_deductions": "700.00",
-    "net_pay": "2474.48",
+    "net_pay": "2399.28",
     "tax_lines": [
-        {"line_type": "income_tax", "category": "employee_deduction", "amount": "641.52", "side": "CR", "description": "Income tax 22%"},
-        {"line_type": "unemployment_employee", "category": "employee_deduction", "amount": "64.00", "side": "CR", "description": "Unemployment 1.6%"},
-        {"line_type": "pension", "category": "employee_deduction", "amount": "120.00", "side": "CR", "description": "Pension II pillar 4%"},
+        {"line_type": "income_tax", "category": "employee_deduction", "amount": "676.72", "side": "CR", "description": "Income tax 22%"},
+        {"line_type": "unemployment_employee", "category": "employee_deduction", "amount": "64.00", "side": "CR", "description": "Unemployment insurance (employee) 1.6%"},
+        {"line_type": "pension", "category": "employee_deduction", "amount": "160.00", "side": "CR", "description": "Funded pension II pillar 4%"},
         {"line_type": "social_tax", "category": "employer_tax", "amount": "1320.00", "side": "BOTH", "description": "Social tax 33%"},
-        {"line_type": "unemployment_employer", "category": "employer_tax", "amount": "32.00", "side": "BOTH", "description": "Unemployment 0.8%"}
+        {"line_type": "unemployment_employer", "category": "employer_tax", "amount": "32.00", "side": "BOTH", "description": "Unemployment insurance (employer) 0.8%"}
     ],
     "deduction_details": [
-        {
-            "deduction_type": "pension_iii",
-            "deduction_name": "III Pillar Pension (LHV)",
-            "amount": "200.00",
-            "is_pre_tax": true,
-            "master_vendor_id": 47,
-            "payable_account_number": "2250"
-        },
-        {
-            "deduction_type": "court_enforcement",
-            "deduction_name": "Court order #2026-1234",
-            "amount": "500.00",
-            "is_pre_tax": false,
-            "payable_account_number": "2710"
-        }
+        {"deduction_type": "court_enforcement", "deduction_name": "Court order (synthetic)", "amount": "500.00", "is_pre_tax": false, "payable_account_number": "2710"},
+        {"deduction_type": "pension_iii", "deduction_name": "III pillar pension (paid by the employee from net pay)", "amount": "200.00", "is_pre_tax": false, "master_vendor_id": 47, "payable_account_number": "2250"}
     ],
-    "metadata": {
-        "country": "EE",
-        "basic_exemption_applied": true,
-        "basic_exemption_amount": "700.00",
-        "pension_tier": "4%",
-        "taxable_income": "2916.00"
-    }
+    "unemployment_tax_employee": "64.00",
+    "pension_contribution": "160.00",
+    "employer_social_tax": "1320.00",
+    "employer_unemployment": "32.00",
+    "metadata": {"country": "EE", "calculator": "arfiti-ee/scripts/calculate_payroll.py", "residency": "resident",
+                 "pension_rate": "0.04", "unemployment_applies": true, "income_tax": "676.72", "payments": ["..."]}
 }
 ```
 

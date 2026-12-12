@@ -325,5 +325,5 @@ INF1 distribution-type codes (`c13050_VmValiKood`) are in `tsd-codes.md`.
 
 - `tsd-codes.md` — `c1020_ValiKood`, `c1150_TuliKood`, `c3010_TuliKood` lookup tables
 - `submission-format.md` — `payroll_run.submit_calculation` payload contract (calc side)
-- `estonian-tax-formulas.md` — payroll calculation formulas (gross-to-net)
+- `estonian-tax-formulas.md` — what `scripts/calculate_payroll.py` calculates (gross-to-net and the TSD figures)
 - `../../scripts/generate_tsd.py` — the XML generator

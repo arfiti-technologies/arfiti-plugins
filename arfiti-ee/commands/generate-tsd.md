@@ -65,14 +65,26 @@ period = get_entity("payroll_period", id=run["payroll_period_id"])
 (tax line breakdown: income_tax, social_tax, unemployment_employee,
 unemployment_employer, pension) exist in the schema but have no registered
 `query()` entity type -- they cannot be fetched through the MCP query tool
-today. Until that gap is closed, reconstruct each employee's per-line amounts
-from `employee_compensation` + `employee_tax_settings` + the current
-`payroll_tax_jurisdiction` rates, using the same formulas the calculator
-applies (income tax 22% of taxable base, social tax 33% of gross with the
-EUR 886/month minimum base, unemployment 1.6%/0.8%, funded pension by tier --
-see `references/tsd-codes.md`), and validate the totals against
+today. Do not reconstruct the amounts by hand. Run `scripts/calculate_payroll.py`
+on the same facts the run was calculated from (the facts file `/calculate-payroll`
+wrote, or rebuilt from `employee_compensation`, `employee_tax_settings`,
+`metadata.tax_filing`, `employee_deduction` and the current
+`payroll_tax_jurisdiction` rows, see `skills/estonian-payroll/SKILL.md` Step 4),
+with a `tsd` block and the actual payment and calculation dates:
+
+```bash
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/calculate_payroll.py" \
+  --input /tmp/payroll_facts_<run_id>.json \
+  --output /tmp/payroll_result_<run_id>.json \
+  --tsd-output /tmp/tsd_apa_{regcode}_{YYYY-MM}.json
+```
+
+The `--tsd-output` file is the APA generator's input (Step 5A), every amount
+from the script. A stop (exit 3) is answered by a person, as in
+`/calculate-payroll`. Then compare the script's `summary.totals` with the
 `payroll_run`'s aggregate fields (`total_gross_pay`, `total_employee_taxes`,
-`total_employer_taxes`, `total_deductions`, `total_net_pay`).
+`total_employer_taxes`, `total_deductions`, `total_net_pay`); if they differ,
+the run was calculated from other facts: stop and show both, do not file.
 
 ```python
 details = query("employee_compensation", filters={"legal_entity_id": run["legal_entity_id"], "is_active": True})
@@ -205,14 +217,17 @@ for detail in details["results"]:
     person_block = {
         "personal_id": <from employee_tax_settings.tax_id_number>,
         "full_name": <FIRST LAST in uppercase>,
-        "payments": [...]    # built from the recomputed per-employee figures (Step 2)
+        "payments": [...]    # copied from calculate_payroll.py's tsd_input.payments (Step 2); never typed or recomputed
     }
 
     if residency == "non_resident":
         # Annex 2 needs country_of_residence + income_tax_rate per payment
         for payment in person_block["payments"]:
             payment["country_of_residence"] = tax_filing.get("country_of_residence")
-            payment["income_tax_rate"] = tax_filing.get("treaty_rate_override", 22.00)
+            # The rate calculate_payroll.py applied (tsd_input.payments[].check_rates.income_tax): the
+            # matrix rate, or the treaty rate a person stated when the script asked (STOP-TREATY-RATE).
+            # Never a default.
+            payment["income_tax_rate"] = <check_rates.income_tax × 100 from that payment>
             payment["payment_type_code"] = "120"  # or 122 for royalty, etc. — use slug→external_code map
         non_resident_persons.append(person_block)
     else:
@@ -279,6 +294,10 @@ if period["period_end"].month == 12 and divs["results"]:
 ```
 
 ## Step 5A — Build the APA input (taxation period 10/2026 and later)
+
+The `--tsd-output` file from Step 2 is this input, amounts included; the shape
+below documents it. Do not type or change an amount in it: change the facts and
+run `calculate_payroll.py` again.
 
 One record per payment. Dates come from the run, not from the salary period:
 
@@ -356,13 +375,13 @@ For each resident employee with payments in this period, build one entry in `per
       "payments": [
         {
           "payment_type_code": "<payment_type_code from Step 4>",
-          "gross": <employee's gross pay, recomputed per Step 2>,
+          "gross": <gross from calculate_payroll.py's tsd_input payment (Step 2)>,
           "social_tax_base": <usually = gross; differs for partial-month / minimum-base scenarios>,
-          "social_tax": <employee's social tax, recomputed per Step 2>,
+          "social_tax": <social_tax from that tsd_input payment>,
           "combined_kp": <funded pension (II pillar) only — c1110_Kp>,
           "unemployment_employee": <if non-zero>,
           "unemployment_employer": <if non-zero>,
-          "income_tax": <employee's income tax, recomputed per Step 2>,
+          "income_tax": <income_tax from that tsd_input payment>,
           "tax_free_items": [
             {"code": "<basic_exemption_code>", "amount": <basic_exemption_amount>}
           ]

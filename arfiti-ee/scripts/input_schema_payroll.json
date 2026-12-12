@@ -1,0 +1,92 @@
+{
+  "_comment": "Input JSON for scripts/calculate_payroll.py: facts only, no tax amount. The script calculates every figure and writes the submit_calculation payload, the generate_tsd_apa.py input and a trace. A fact marked 'never assumed' that is missing stops the script with a question (exit code 3). See skills/estonian-payroll/references/estonian-tax-formulas.md.",
+
+  "payroll_run_id": 42,
+  "_comment_payroll_run_id": "Required. The draft (or calculated) payroll run. Goes into the payload, and names TSD lines Payroll-<run>-E<employee> when a person has one payment.",
+
+  "pay_date": "2026-12-05",
+  "_comment_pay_date": "The run's pay date. Picks the rates in force where a payment has no payment_date.",
+
+  "payroll_tax_jurisdictions": [
+    {"id": 11, "country_code": "EE", "tax_type": "income", "employee_rate": 0.22, "effective_from": "2025-01-01", "effective_to": null, "is_active": true, "metadata": {"basic_exemption": 700}},
+    {"id": 12, "country_code": "EE", "tax_type": "social", "employer_rate": 0.33, "minimum_wage_base": 886, "effective_from": "2025-01-01", "effective_to": null, "is_active": true},
+    {"id": 13, "country_code": "EE", "tax_type": "unemployment", "employee_rate": 0.016, "employer_rate": 0.008, "effective_from": "2025-01-01", "effective_to": null, "is_active": true}
+  ],
+  "_comment_payroll_tax_jurisdictions": "The rows query('payroll_tax_jurisdiction', filters={'country_code': 'EE', 'is_active': true}) returned, copied as they are. Used: unemployment employee_rate/employer_rate, social minimum_wage_base, income metadata.basic_exemption (monthly maximum of exemption 610). Income and social tax rates come from EMTA's payment-type matrix (schemas/apa-tsd/payment_types.json); a row's income employee_rate or social employer_rate, when present, must equal the matrix rate. Of rows of one tax_type in force on the date, the latest effective_from applies.",
+
+  "tsd": {
+    "regcode": "12345678",
+    "creator": "Name of the person preparing the file",
+    "source_application": "Arfiti ERP",
+    "created_at": null
+  },
+  "_comment_tsd": "Optional. When present, the result also holds tsd_input (the generate_tsd_apa.py input), already checked by that generator's validation. Then every payment needs payment_date and calculation_date, and every employee a recipient_code. Optional keys file_id and taxation_period pass through.",
+
+  "employees": [
+    {
+      "employee_id": 101,
+      "name": "Synthetic Person",
+      "_comment_name": "Optional; used in questions and the summary.",
+
+      "recipient_code": "49001010002",
+      "recipient_code_type": null,
+      "recipient_country": null,
+      "_comment_recipient": "employee_tax_settings.tax_id_number, digits only (needed for the TSD). recipient_code_type MRR_KOOD for a code EMTA issued to a foreigner; see input_schema_tsd_apa.json.",
+
+      "residency": "resident",
+      "_comment_residency": "resident or non_resident, from master_employees.metadata.tax_filing.residency. Never assumed.",
+      "tax_residency_country": null,
+
+      "pension_rate": "2%",
+      "_comment_pension_rate": "The person's funded-pension (II pillar) rate: employee_tax_settings.pension_tier ('2%', '4%', '6%') or 0 when the person does not contribute. Never assumed; asked only when a payment's type carries funded pension.",
+
+      "unemployment_applies": true,
+      "_comment_unemployment_applies": "true or false: whether unemployment insurance applies to the person. Never assumed (it stops at old-age pension age and in other cases); asked only when a payment's type carries it.",
+
+      "tax_free_income": [{"code": "610", "amount": 700.00}],
+      "_comment_tax_free_income": "The tax-free income the person applied for with this employer: [] for none; {code, amount} items; or {\"code\": \"610\", \"full_monthly\": true} when the person applied for the whole monthly basic exemption (the script uses the configured monthly maximum, never more than the income left after funded pension and unemployment insurance). Never assumed. With more than one payment that can carry it, state it on each payment instead (tax_free_items), or the script asks how to split it.",
+      "_comment_basic_exemption_used_this_month": "Required with full_monthly, otherwise optional: how much of the basic exemption (610) this employer's earlier payments this month (another payroll run or file) already used, or 0. The script takes it off the monthly maximum and counts it toward the KR_KOOND_02 check. Missing with full_monthly: the script asks (STOP-EXEMPTION-USED).",
+
+      "regular_pay": null,
+      "ytd_gross": null,
+      "_comment_regular_pay": "Optional pass-through to the payload; regular_pay defaults to the gross pay.",
+
+      "deductions": [
+        {
+          "deduction_type": "court_enforcement",
+          "deduction_name": "Court order (synthetic)",
+          "calculation_method": "fixed",
+          "amount": 150.00,
+          "percentage": null,
+          "per_hour_rate": null,
+          "hours": null,
+          "annual_limit": null,
+          "deducted_ytd": null,
+          "employer_match_percentage": null,
+          "is_pre_tax": false,
+          "master_vendor_id": null,
+          "payable_account_number": "2710"
+        }
+      ],
+      "_comment_deductions": "Active employee_deduction rows as they are (calculation_method none rows are skipped). fixed uses amount; percentage is a share of gross (0.01 = 1%); per_hour needs hours. annual_limit needs deducted_ytd. A deduction never lowers income tax: one marked is_pre_tax true, or with an employer match, stops with a question.",
+
+      "payments": [
+        {
+          "line_id": null,
+          "action": "R",
+          "section": null,
+          "payment_type_code": "10",
+          "gross": 2500.00,
+          "payment_date": "2026-12-05",
+          "calculation_date": "2026-11-30",
+          "a1_country": null,
+          "work_country": null,
+          "social_tax_base": null,
+          "income_tax_rate": null,
+          "tax_free_items": null
+        }
+      ],
+      "_comment_payments": "One element per payment to the person this month. payment_type_code: EMTA payment type (the external_code of employee_compensation.payment_classification_slug); an unknown one stops. gross: from the records or stated by a person (the script never pro-rates). social_tax_base: only when a person states it (required when the person's month is below the minimum base). income_tax_rate: only for a type that allows a treaty rate, stated by a person. tax_free_items: per-payment exemptions, instead of tax_free_income. line_id: required for the TSD when the person has more than one payment."
+    }
+  ]
+}

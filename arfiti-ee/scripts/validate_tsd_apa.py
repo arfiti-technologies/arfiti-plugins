@@ -36,7 +36,10 @@ def xmllint_available() -> bool:
 
 def validate_file(path: Path) -> Tuple[bool, List[str]]:
     """Return (valid, messages) for one file."""
-    env = dict(os.environ, XML_CATALOG_FILES=str(CATALOG))
+    # XML_CATALOG_FILES is a space-separated list, so a plain path with a space in
+    # it would be read as two catalogs and the offline copies never found. A file:
+    # URI percent-encodes the space.
+    env = dict(os.environ, XML_CATALOG_FILES=CATALOG.as_uri())
     result = subprocess.run(
         ["xmllint", "--nonet", "--noout", "--schema", str(ENTRY_SCHEMA), str(path)],
         capture_output=True, text=True, env=env, check=False,

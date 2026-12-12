@@ -17,6 +17,8 @@
 
   "taxation_period": null,
   "_comment_taxation_period": "Optional 'YYYY-MM'. Default: the month of the payment dates. Required only for a file that holds cancellations alone (they carry no date). Every payment_date must fall in this month.",
+  "basic_exemption_monthly_max": "700",
+  "_comment_basic_exemption_monthly_max": "Optional. The monthly maximum of the basic exemption (610) per person for the KR_KOOND_02 pre-check. calculate_payroll.py writes the one configured for the month; without it the default in ee_tax_math.CHECK_DEFAULTS applies. Not written to the file.",
 
   "payments": [
     {
@@ -63,7 +65,9 @@
       "tax_free_items": [
         {"code": "610", "amount": 700.00}
       ],
-      "_comment_tax_free_items": "Required on R and M payments: the exemptions the person applied for, or [] for none; the generator refuses a payment without the key and never assumes the basic exemption. Written as measurables MVT_<code>. 610 = general basic exemption (max 700 EUR per person per month across the file)."
+      "_comment_tax_free_items": "Required on R and M payments: the exemptions the person applied for, or [] for none; the generator refuses a payment without the key and never assumes the basic exemption. Written as measurables MVT_<code>. 610 = general basic exemption (max 700 EUR per person per month across the file).",
+      "check_rates": {"social_tax": "0.33", "income_tax": "0.22", "unemployment_employee": "0.016", "unemployment_employer": "0.008"},
+      "_comment_check_rates": "Optional. The rates the amounts were worked out with, each between 0 and 1. The pre-checks (ee_tax_math.py, shared with calculate_payroll.py) treat the payment-type matrix rate as binding: a social_tax or income_tax here that differs from it is refused. Unemployment rates, and the income_tax of a treaty-rate type (at most the type's standard rate), are taken from here, else ee_tax_math.CHECK_DEFAULTS. A treaty-rate type is checked only when income_tax is stated here. calculate_payroll.py writes the rates it applied. Not written to the file."
     }
   ]
 }

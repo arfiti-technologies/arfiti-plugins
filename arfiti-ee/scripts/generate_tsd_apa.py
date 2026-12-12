@@ -24,7 +24,8 @@ Scope:
     EMTA's payment-type matrix (schemas/apa-tsd/payment_types.json)
   Not yet: EE0201003 special social tax, refunds (TSD02), legal-person
   recipients (registry code), ship crew (RR_LAEVAPERE_RIIK), tax-treaty rates
-  (accepted but not recomputed), EMTA's calculator service.
+  (recomputed only when the input states the rate in check_rates), EMTA's
+  calculator service.
 
 The taxation period is the calendar month of the PAYMENT date, not the salary
 period: October salary paid on 2 November belongs to the November TSD.
@@ -41,20 +42,20 @@ import json
 import sys
 from collections import defaultdict
 from datetime import date, datetime
-from decimal import Decimal, ROUND_HALF_UP
+from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
-# --- Estonian rates (2026) used by the arithmetic pre-checks -------------------
-SOCIAL_TAX_RATE = Decimal("0.33")
-INCOME_TAX_RATE = Decimal("0.22")
-UNEMPLOYMENT_EMPLOYEE_RATE = Decimal("0.016")
-UNEMPLOYMENT_EMPLOYER_RATE = Decimal("0.008")
-# Statutory monthly maximum of the general basic exemption (MVT_610) per person
-# per payer; EMTA rule KR_KOOND_02.
-BASIC_EXEMPTION_MONTHLY_MAX = Decimal("700.00")
+# The arithmetic of the pre-checks is ee_tax_math.py, the module calculate_payroll.py
+# calculates with, so the declaration is checked exactly as the books were worked
+# out. The payment-type matrix rate is binding wherever the matrix states one;
+# rates it does not hold (unemployment insurance, a treaty rate, the basic
+# exemption cap) come from the input (payments[].check_rates,
+# basic_exemption_monthly_max: calculate_payroll.py writes the ones it applied),
+# else ee_tax_math.CHECK_DEFAULTS.
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import ee_tax_math as tax  # noqa: E402
 
-TOLERANCE = Decimal("0.02")
 ROUND_2 = Decimal("0.01")
 
 # --- EMTA classifiers -----------------------------------------------------------
@@ -209,12 +210,84 @@ def taxation_period(data: Dict[str, Any]) -> Optional[Tuple[int, int]]:
     return None
 
 
-def _rate(rules: Optional[Dict[str, Any]], key: str, default: Decimal) -> Optional[Decimal]:
-    """The matrix rate for this payment type (None = tax does not apply); the default when unknown."""
-    if rules is None:
+CHECK_RATE_KEYS = ("social_tax", "income_tax", "unemployment_employee", "unemployment_employer")
+
+
+def check_rates(prefix: str, p: Dict[str, Any], rules: Optional[Dict[str, Any]],
+                errors: List[str]) -> Dict[str, Decimal]:
+    """The rates the input states for this payment (check_rates), each checked.
+
+    The payment-type matrix is binding where it states a rate: a stated social or
+    income tax rate that differs from it is an error, not a replacement. A treaty
+    rate must lie between 0 and the type's standard rate. Unemployment rates are
+    not in the matrix, so a stated one (from the organisation's configuration)
+    is used, within 0..1.
+    """
+    raw = p.get("check_rates")
+    if raw in (None, ""):
+        return {}
+    if not isinstance(raw, dict):
+        errors.append(f"{prefix}: check_rates must be an object of rates")
+        return {}
+    treaty = bool(rules and rules.get("treaty_rate_allowed"))
+    rates: Dict[str, Decimal] = {}
+    for key, value in raw.items():
+        if key not in CHECK_RATE_KEYS:
+            errors.append(f"{prefix}: check_rates.{key} is not a rate this file checks "
+                          f"({', '.join(CHECK_RATE_KEYS)})")
+            continue
+        try:
+            rate = Decimal(str(value))
+        except (InvalidOperation, ValueError):
+            rate = None
+        if rate is None or not rate.is_finite() or not Decimal("0") <= rate <= Decimal("1"):
+            errors.append(f"{prefix}: check_rates.{key} {value!r} must be a rate between 0 and 1")
+            continue
+        matrix_key = {"social_tax": "social_tax_rate", "income_tax": "income_tax_rate"}.get(key)
+        matrix = None if rules is None or matrix_key is None or rules.get(matrix_key) is None \
+            else Decimal(str(rules[matrix_key]))
+        if key == "income_tax" and treaty:
+            ceiling = matrix if matrix is not None else Decimal("1")
+            if rate > ceiling:
+                errors.append(f"{prefix}: check_rates.income_tax {rate.normalize():f} is above the standard "
+                              f"rate {ceiling.normalize():f} a treaty rate can replace")
+                continue
+        elif matrix is not None and rate != matrix:
+            errors.append(f"{prefix}: check_rates.{key} {rate.normalize():f} differs from the matrix rate "
+                          f"{matrix.normalize():f} for payment type {p.get('payment_type_code')}")
+            continue
+        rates[key] = rate
+    return rates
+
+
+def _rate(stated: Dict[str, Decimal], rules: Optional[Dict[str, Any]], key: str,
+          matrix_key: str) -> Optional[Decimal]:
+    """The rate to check a tax with; None when the payment type does not carry the tax.
+
+    The matrix rate when the matrix states one (binding); otherwise the stated
+    rate, else the default. A type the matrix says does not carry the tax is
+    reported by _validate_payment_type, not checked here.
+    """
+    if rules is not None:
+        value = rules.get(matrix_key)
+        return None if value is None else Decimal(str(value))
+    return stated.get(key, tax.CHECK_DEFAULTS[key])
+
+
+def basic_exemption_cap(data: Dict[str, Any], errors: List[str]) -> Decimal:
+    """Monthly maximum of the basic exemption per person: as the input states it, else the default."""
+    stated = data.get("basic_exemption_monthly_max")
+    default = tax.CHECK_DEFAULTS["basic_exemption_monthly_max"]
+    if stated in (None, ""):
         return default
-    value = rules.get(key)
-    return None if value is None else Decimal(str(value))
+    try:
+        cap = Decimal(str(stated))
+    except (InvalidOperation, ValueError):
+        cap = None
+    if cap is None or not cap.is_finite() or cap <= 0:
+        errors.append(f"basic_exemption_monthly_max {stated!r} must be a positive amount")
+        return default
+    return cap
 
 
 def _pct(rate: Decimal) -> str:
@@ -225,9 +298,10 @@ def _validate_amounts(prefix: str, p: Dict[str, Any], errors: List[str],
                       rules: Optional[Dict[str, Any]] = None) -> None:
     """Arithmetic checks mirroring EMTA KR_SM_*, KR_TK_*, KR_KOP_*, KR_MVT_08, KR_TM_4.
 
-    Rates come from the payment type's matrix row when there is one; a tax the
-    type does not carry is reported by _validate_payment_type, not here.
+    The expected amounts come from ee_tax_math, the same functions
+    calculate_payroll.py calculates with.
     """
+    stated = check_rates(prefix, p, rules, errors)
     gross = D(p.get("gross"))
     if gross <= 0:
         errors.append(f"{prefix}: gross must be > 0 (refunds/TSD02 are not supported yet)")
@@ -237,42 +311,50 @@ def _validate_amounts(prefix: str, p: Dict[str, Any], errors: List[str],
             errors.append(f"{prefix}: {key} must not be negative (KR_YLD_30)")
 
     social_tax = p.get("social_tax")
-    social_rate = _rate(rules, "social_tax_rate", SOCIAL_TAX_RATE)
+    social_rate = _rate(stated, rules, "social_tax", "social_tax_rate")
     if social_tax not in (None, "") and social_rate is not None:
         base = D(p.get("social_tax_base", gross))
-        expected = base * social_rate
-        if abs(D(social_tax) - expected) > TOLERANCE:
+        expected = tax.rate_amount(base, social_rate)
+        if tax.differs(D(social_tax), expected):
             errors.append(
                 f"{prefix}: social_tax {fmt(social_tax)} differs from "
                 f"{fmt(base)} × {_pct(social_rate)} = {fmt(expected)} (KR_SM_04)"
             )
 
-    for key, rate, rule in (
-        ("unemployment_employee", UNEMPLOYMENT_EMPLOYEE_RATE, "KR_TK_3"),
-        ("unemployment_employer", UNEMPLOYMENT_EMPLOYER_RATE, "KR_TTK_2"),
+    for key, rule in (
+        ("unemployment_employee", "KR_TK_3"),
+        ("unemployment_employer", "KR_TTK_2"),
     ):
         amount = D(p.get(key))
-        if amount and abs(amount - gross * rate) > TOLERANCE:
+        rate = stated.get(key, tax.CHECK_DEFAULTS[key])
+        expected = tax.rate_amount(gross, rate)
+        if amount and tax.differs(amount, expected):
             errors.append(
                 f"{prefix}: {key} {fmt(amount)} differs from {fmt(gross)} × "
-                f"{rate * 100}% = {fmt(gross * rate)} ({rule})"
+                f"{_pct(rate)} = {fmt(expected)} ({rule})"
             )
 
-    withheld = D(p.get("pension")) + D(p.get("unemployment_employee"))
+    pension, unemployment = D(p.get("pension")), D(p.get("unemployment_employee"))
+    withheld = pension + unemployment
+    room = tax.exemption_room(gross, pension, unemployment)
     exempt = sum((D(m.get("amount")) for m in p.get("tax_free_items") or []), Decimal("0"))
-    if exempt > gross - withheld:
+    if exempt > room:
         errors.append(
             f"{prefix}: tax-free amount {fmt(exempt)} exceeds gross − pension − "
-            f"unemployment = {fmt(gross - withheld)} (KR_MVT_08)"
+            f"unemployment = {fmt(room)} (KR_MVT_08)"
         )
 
     income_tax = p.get("income_tax")
-    income_rate = _rate(rules, "income_tax_rate", INCOME_TAX_RATE)
     treaty = bool(rules and rules.get("treaty_rate_allowed"))
-    # A tax-treaty rate may replace the standard one; EMTA checks it against the treaty (KR_TM_3).
-    if income_tax not in (None, "") and income_rate is not None and not treaty:
-        expected = max((gross - withheld - exempt) * income_rate, Decimal("0"))
-        if abs(D(income_tax) - expected) > TOLERANCE:
+    if treaty:
+        # A tax-treaty rate replaces the standard one. It is checked only when the
+        # input states the rate it used; otherwise EMTA checks it (KR_TM_3).
+        income_rate = stated.get("income_tax")
+    else:
+        income_rate = _rate(stated, rules, "income_tax", "income_tax_rate")
+    if income_tax not in (None, "") and income_rate is not None:
+        expected = tax.income_tax(gross, pension, unemployment, exempt, income_rate)
+        if tax.differs(D(income_tax), expected):
             errors.append(
                 f"{prefix}: income_tax {fmt(income_tax)} differs from "
                 f"({fmt(gross)} − {fmt(withheld)} − {fmt(exempt)}) × {_pct(income_rate)} = "
@@ -359,7 +441,7 @@ def validate(data: Dict[str, Any]) -> List[str]:
         )
 
     seen: Dict[Tuple[str, str], int] = {}
-    exemption_by_person: Dict[str, Decimal] = defaultdict(lambda: Decimal("0"))
+    exemption_by_person: Dict[str, List[Decimal]] = defaultdict(list)
     for i, p in enumerate(payments):
         line_id = p.get("line_id")
         prefix = f"payments[{i}]({line_id or '?'})"
@@ -434,13 +516,15 @@ def validate(data: Dict[str, Any]) -> List[str]:
         _validate_amounts(prefix, p, errors, rules)
         for item in p.get("tax_free_items") or []:
             if str(item.get("code")) == "610":
-                exemption_by_person[str(p.get("recipient_code"))] += D(item.get("amount"))
+                exemption_by_person[str(p.get("recipient_code"))].append(D(item.get("amount")))
 
-    for person, total in exemption_by_person.items():
-        if total > BASIC_EXEMPTION_MONTHLY_MAX:
+    cap = basic_exemption_cap(data, errors)
+    for person, amounts in exemption_by_person.items():
+        total = tax.exemption_total_over_cap(amounts, cap)
+        if total is not None:
             errors.append(
                 f"recipient {person}: basic exemption MVT_610 {fmt(total)} exceeds the monthly "
-                f"maximum {fmt(BASIC_EXEMPTION_MONTHLY_MAX)} (KR_KOOND_02)"
+                f"maximum {fmt(cap)} (KR_KOOND_02)"
             )
     return errors
 

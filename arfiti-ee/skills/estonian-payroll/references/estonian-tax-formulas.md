@@ -1,164 +1,137 @@
-# Estonian Payroll Tax Formulas
+# Estonian Payroll Tax Calculation
 
-## Tax Rates (2025-2026)
+Every payroll tax amount, deduction and net pay is calculated by
+`scripts/calculate_payroll.py`. This page explains what the script does so you
+can read its output and its trace. It is not a recipe for calculating by hand:
+never state a figure the script did not produce. Input format:
+`scripts/input_schema_payroll.json`.
 
-### Employee-Withheld Taxes
+The arithmetic itself is `scripts/ee_tax_math.py`. The TSD generator's amount
+check (`generate_tsd_apa.py`) uses the same module, with the rates this script
+applied, so the books and the declaration cannot drift apart.
 
-| Tax | Rate | line_type | category | side | Notes |
-|-----|------|-----------|----------|------|-------|
-| Income Tax | 22% | `income_tax` | `employee_deduction` | CR | After basic exemption |
-| Unemployment Insurance | 1.6% | `unemployment_employee` | `employee_deduction` | CR | Stops at pension age (65) |
-| Funded Pension (II Pillar) | 2%, 4%, or 6% | `pension` | `employee_deduction` | CR | Employee's choice |
+## Where rates and limits come from
 
-### Employer Taxes
+Nothing below is written into the script. It reads:
 
-| Tax | Rate | line_type | category | side | Notes |
-|-----|------|-----------|----------|------|-------|
-| Social Tax | 33% | `social_tax` | `employer_tax` | BOTH | 20% pension + 13% health |
-| Unemployment Insurance | 0.8% | `unemployment_employer` | `employer_tax` | BOTH | |
+| Value | Source |
+|-------|--------|
+| Which taxes a payment type carries (social tax, income tax, funded pension, unemployment insurance, tax-free income, treaty rate allowed) | EMTA's payment-type matrix, `scripts/schemas/apa-tsd/payment_types.json`, by payment type and A1 certificate |
+| Social tax rate and income tax rate of the payment type | the same matrix |
+| Unemployment insurance rates (employee, employer) | `payroll_tax_jurisdiction` row `unemployment`: `employee_rate`, `employer_rate` |
+| Monthly minimum social tax base | row `social`: `minimum_wage_base` |
+| Monthly maximum of the general basic exemption (code 610) | row `income`: `metadata.basic_exemption` |
+| The person's funded-pension rate | the person's own choice: `employee_tax_settings.pension_tier`, or 0 |
+| Treaty income tax rate, social tax base below the minimum | stated by a person for that payment |
 
-### Thresholds
+Where a `payroll_tax_jurisdiction` row also states an income or social tax
+rate, it describes the standard rate (the one most payment types in the matrix
+carry). For a payment type at that standard rate the two must be equal;
+otherwise the script stops (`STOP-RATE-CONFLICT`), because the TSD is checked
+against the matrix. A type with its own rate (10% income tax, 13% social tax)
+is not compared with the row: the matrix alone decides it.
+Of several rows of one tax type in force on the payment date, the one with the
+latest `effective_from` applies.
 
-| Threshold | 2025 | 2026 |
-|-----------|------|------|
-| Basic Exemption | EUR 654/month | EUR 700/month |
-| Minimum Wage | EUR 886/month | EUR 886/month |
-| Social Tax Minimum Base | EUR 820/month | EUR 886/month |
-| Social Tax Minimum | EUR 270.60/month | EUR 292.38/month |
+## What is calculated, per payment, in this order
 
-## Calculation Order
+Every amount is rounded to the cent, half up, on each payment; a person's
+totals are sums of the rounded payment amounts.
 
-The order of calculation matters. Follow these steps exactly:
+1. **Funded pension (II pillar)**, if the type carries it: `gross × the person's rate`.
+2. **Unemployment insurance**, if the type carries it and it applies to the person:
+   employee `gross × employee_rate`, employer `gross × employer_rate`.
+3. **Social tax**, if the type carries it: `base × social tax rate`. The base is
+   the gross, unless the person's gross this month (on payments that carry
+   social tax) is below the minimum base: then the script stops and a person
+   states the base.
+4. **Tax-free income used**: the amounts the person applied for. With
+   `full_monthly` for code 610: the configured monthly maximum less what earlier
+   payments this month already used (`basic_exemption_used_this_month`, a fact
+   the script asks for when it is missing), never more than
+   `gross − pension − employee unemployment`.
+5. **Income tax**, if the type carries it:
+   `max(gross − pension − employee unemployment − tax-free income, 0) × rate`,
+   where the rate is the matrix rate, or the treaty rate a person stated for a
+   type that allows one (between 0 and the type's standard rate).
 
-### Step 1: Unemployment Insurance (Employee)
-```
-unemployment_ee = round(gross * 0.016, 2)
-```
+Then, per employee:
 
-### Step 2: Funded Pension (II Pillar)
-```
-pension_rate = 0.02 | 0.04 | 0.06  (from employee_tax_settings.pension_tier)
-pension = round(gross * pension_rate, 2)
-```
+6. **Voluntary deductions** (`employee_deduction`): `fixed` amount, `percentage`
+   of gross, or `per_hour` rate × hours, capped at `annual_limit` less the amount
+   already deducted this year. A deduction never lowers income tax: the TSD
+   computes income tax from gross − funded pension − employee unemployment −
+   tax-free income only. A deduction marked `is_pre_tax` stops the script; if it
+   really lowers income tax at source, it is tax-free income with its own code.
+7. **Totals**: employee taxes = income tax + funded pension + employee
+   unemployment; employer taxes = social tax + employer unemployment;
+   net pay = gross − employee taxes − deductions (never below zero);
+   employer cost = gross + employer taxes.
 
-### Step 3: Pre-Tax Voluntary Deductions
-```
-pre_tax_deductions = sum of employee_deductions where is_pre_tax = true
-```
-Examples: III pillar pension, some health insurance plans.
+## Checks that refuse the input (exit 1)
 
-### Step 4: Taxable Income
-```
-basic_exemption = 700.00 if basic_exemption_applied else 0.00  (2026 rate)
-taxable_income = gross - unemployment_ee - pension - pre_tax_deductions - basic_exemption
-taxable_income = max(0, taxable_income)  # Cannot be negative
-```
+- Tax-free income above `gross − pension − employee unemployment` on a payment (EMTA rule KR_MVT_08).
+- Basic exemption (610) above the monthly maximum for one person across the payments (KR_KOOND_02). The script sees only this input plus `basic_exemption_used_this_month` when it is stated (required with `full_monthly`); exemption used in another file for the same month is otherwise not visible to it.
+- Tax-free income on a payment type that does not allow it (KR_MVT_01).
+- Residency that does not fit the payment type (KR_VM_03/04).
+- A funded-pension rate other than 0, 2, 4 or 6 percent; a stated social tax base below the gross.
+- Net pay below zero.
+- With a `tsd` block: anything `generate_tsd_apa.py` would refuse.
 
-### Step 5: Income Tax
-```
-income_tax = round(taxable_income * 0.22, 2)
-```
+## Stops: questions for a person (exit 3)
 
-### Step 6: Post-Tax Voluntary Deductions
-```
-post_tax_deductions = sum of employee_deductions where is_pre_tax = false
-```
-Examples: Court enforcement orders, child support, union fees, loan repayments.
+| Code | When |
+|------|------|
+| `STOP-RESIDENCY` | residency not recorded |
+| `STOP-PENSION-RATE` | funded-pension rate not recorded, for a type that carries it |
+| `STOP-UNEMPLOYMENT` | whether unemployment insurance applies is not recorded, for a type that carries it |
+| `STOP-EXEMPTION` | tax-free income not stated (or an item without an amount) |
+| `STOP-EXEMPTION-USED` | the person applied for the full monthly basic exemption, but how much earlier payments this month used is not stated |
+| `STOP-EXEMPTION-SPLIT` | tax-free income stated for the person, but more than one payment can carry it |
+| `STOP-SOCIAL-MINIMUM` | the person's gross is below the monthly minimum base for social tax |
+| `STOP-TREATY-RATE` | the payment type allows a tax-treaty rate and none is stated |
+| `STOP-UNKNOWN-TYPE` | the payment type is not in the matrix (or not with this A1 certificate) |
+| `STOP-RATE-MISSING` | a rate or limit the payment needs is not in the `payroll_tax_jurisdiction` rows |
+| `STOP-RATE-CONFLICT` | a configured rate differs from the matrix's standard rate for a type at that rate |
+| `STOP-DEDUCTION` | a deduction marked pre-tax, with an employer match, per hour without hours, or with an annual limit but no year-to-date amount |
 
-### Step 7: Total Employee Taxes
-```
-total_employee_taxes = unemployment_ee + pension + income_tax
-```
-Note: Voluntary deductions are NOT included in total_employee_taxes. They go in total_deductions.
+All open questions are reported at once. The script never fills one in.
 
-### Step 8: Total Deductions (Voluntary)
-```
-total_deductions = pre_tax_deductions + post_tax_deductions
-```
+## Tax lines in the payload
 
-### Step 9: Net Pay
-```
-net_pay = gross - total_employee_taxes - total_deductions
-```
-Validation: `net_pay = gross - unemployment_ee - pension - income_tax - pre_tax_deductions - post_tax_deductions`
+| line_type | category | side |
+|-----------|----------|------|
+| `income_tax` | `employee_deduction` | CR (listed even at 0.00 when the type carries income tax) |
+| `unemployment_employee` | `employee_deduction` | CR |
+| `pension` | `employee_deduction` | CR |
+| `social_tax` | `employer_tax` | BOTH |
+| `unemployment_employer` | `employer_tax` | BOTH |
 
-### Step 10: Social Tax (Employer)
-```
-social_tax_base = max(gross, social_tax_minimum_base)  # 886 for 2026
-social_tax = round(social_tax_base * 0.33, 2)
-```
-The minimum base ensures a minimum social tax even for part-time/low-salary employees.
+Each `line_type` needs a `payroll_vendor_config` row. A tax that does not apply
+(or is 0) has no line, except income tax as noted.
 
-### Step 11: Unemployment Insurance (Employer)
-```
-unemployment_er = round(gross * 0.008, 2)
-```
+## Worked example (what the script returns)
 
-### Step 12: Total Employer Taxes
-```
-total_employer_taxes = social_tax + unemployment_er
-```
+Salary (type 10) of EUR 3,500 paid in December 2026; funded pension 2%;
+unemployment insurance applies; basic exemption 700 applied for; rates as seeded
+for Estonia (income 22%, social 33%, unemployment 1.6% / 0.8%).
 
-### Step 13: Total Employer Cost
-```
-total_employer_cost = gross + total_employer_taxes
-```
+| Figure | Formula in the trace | Amount |
+|--------|----------------------|--------|
+| Funded pension | 3500 × 2% | 70.00 |
+| Unemployment (employee) | 3500 × 1.6% | 56.00 |
+| Unemployment (employer) | 3500 × 0.8% | 28.00 |
+| Social tax | 3500 × 33% | 1,155.00 |
+| Income tax | max(3500 − 70 − 56 − 700, 0) × 22% | 588.28 |
+| Employee taxes | 588.28 + 70 + 56 | 714.28 |
+| Net pay | 3500 − 714.28 − 0 | 2,785.72 |
+| Employer cost | 3500 + 1155 + 28 | 4,683.00 |
 
-## Worked Example
+This case is `RuleTest.test_salary_with_basic_exemption` in
+`scripts/test_calculate_payroll.py`, with hand-worked cases for every rule,
+every stop and the rounding.
 
-**Input**: Gross EUR 3,500, pension tier 2%, basic exemption applied (2026 rates)
+## Not calculated by the script
 
-| Step | Calculation | Amount |
-|------|-------------|--------|
-| Unemployment (EE) | 3500 x 1.6% | EUR 56.00 |
-| Pension (II) | 3500 x 2% | EUR 70.00 |
-| Pre-tax deductions | (none) | EUR 0.00 |
-| Taxable income | 3500 - 56 - 70 - 0 - 700 | EUR 2,674.00 |
-| Income tax | 2674 x 22% | EUR 588.28 |
-| Post-tax deductions | (none) | EUR 0.00 |
-| **Total employee taxes** | 56 + 70 + 588.28 | **EUR 714.28** |
-| **Total deductions** | 0 + 0 | **EUR 0.00** |
-| **Net pay** | 3500 - 714.28 - 0 | **EUR 2,785.72** |
-| Social tax (ER) | 3500 x 33% | EUR 1,155.00 |
-| Unemployment (ER) | 3500 x 0.8% | EUR 28.00 |
-| **Total employer taxes** | 1155 + 28 | **EUR 1,183.00** |
-| **Total employer cost** | 3500 + 1183 | **EUR 4,683.00** |
-
-## Special Cases
-
-### No Basic Exemption
-When employee has not applied for basic exemption (e.g., they use it at another employer):
-```
-taxable_income = gross - unemployment_ee - pension - pre_tax_deductions
-# basic_exemption = 0
-```
-
-### Pension Age (65+)
-Both employee and employer unemployment insurance stop:
-```
-unemployment_ee = 0
-unemployment_er = 0
-```
-
-### Part-Time / Low Salary
-If gross < social_tax_minimum_base (EUR 886 for 2026):
-```
-social_tax = round(886 * 0.33, 2)  # EUR 292.38 minimum
-# Employer still pays minimum social tax
-```
-
-### Mid-Month Start
-Pro-rate salary based on working days:
-```
-working_days_in_month = 22  # typical
-days_worked = 12
-pro_rata_gross = round(full_monthly_salary * (days_worked / working_days_in_month), 2)
-```
-
-### Fringe Benefits (TSD Annex 4)
-Fringe benefits are employer-level (not per-employee):
-```
-gross_up_amount = benefit_value / (1 - 0.22)  # = benefit / 0.78
-fringe_income_tax = gross_up_amount - benefit_value
-fringe_social_tax = round(gross_up_amount * 0.33, 2)
-```
+Refunds, fringe benefits (TSD annex 4), special social tax, dividends and
+payments to legal persons. Say so and stop; do not calculate them by hand.

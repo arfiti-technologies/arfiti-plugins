@@ -30,7 +30,7 @@ One plugin, [arfiti-ee](./arfiti-ee), with four skills. A country pack is one pl
 |--------|-------------|----------|
 | Year-end bookkeeping | Builds a full year's accounting from scratch for Estonian companies (OÜ/AS). Guides through chart of accounts setup, opening balances, bank statement processing (month by month), source document posting, reconciliation, and period close — preparing the entity for annual report filing. | `/setup-entity` `/upload-opening-balance` `/process-bank-statements` `/fill-gaps` `/reconcile-and-close` `/check-progress` |
 | Annual report | Prepares the full annual report (balance sheet, income statement, notes, management report) and generates XBRL for e-Business Register filing. Uses the et-gaap-2026 taxonomy. | `/prepare-annual-report` `/check-prerequisites` `/generate-xbrl-file` |
-| Payroll and TSD | Calculates gross-to-net payroll with Estonian tax formulas (social tax, income tax, unemployment insurance, funded pension) and generates TSD declarations for EMTA. | `/calculate-payroll` `/generate-tsd` |
+| Payroll and TSD | Calculates gross-to-net payroll (social tax, income tax, unemployment insurance, funded pension) with a deterministic script and generates TSD declarations for EMTA. | `/calculate-payroll` `/generate-tsd` |
 | VAT return | Prepares & validates VAT returns (KMD2 machine CSV + XML) and KMD INF annexes. Runs a pre-close validation gate, then generates. The EC Sales List (Form VD) is a separate filing. Dynamically discovers tax codes and maps to KMD lines. | `/prepare-vat-declaration` (add `validate` to run the gate only) `/prepare-ec-sales-list` |
 
 More countries coming soon.
