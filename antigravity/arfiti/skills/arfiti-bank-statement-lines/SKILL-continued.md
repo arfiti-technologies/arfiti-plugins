@@ -186,8 +186,9 @@ note in your report that the charge is now posted.
 A card run is started for the days just imported (or a bill just linked). A
 charge an earlier run left open (waiting for a supplier the master-data agent
 created, for an answer, for a receipt the client's rules wait for) is in no
-later run's days, so every card run also covers the programme's charges still
-open from before them: `earlier_open_charges` in the first message counts
+later run's days, so every card run started by an import or a sync also covers
+the programme's charges still open from before them (a run for a bill just
+linked stays on its own charges and carries no such count): `earlier_open_charges` in the first message counts
 them, and the period starts at the earliest. Work them the normal way (step 2,
 this step), and in addition:
 

@@ -1182,7 +1182,7 @@ Pre-built tools that load everything an agent needs in a single call.
 |------|---------|
 | `get_agents(action="get_bill_context")` | Loads legal entity, workflow schema, vendors, accounts, tax codes, payment terms, dimensions, posting profiles |
 | `get_agents(action="load_financial_context")` | Loads trial balance, income statement, balance sheet, AR/AP aging, recent transactions, bank balances, budget vs actual |
-| `send_notification_email` | Send notification emails (requires write permission for interactive callers). You write the subject and a plain-text body; the server adds the brand, "From the [agent] agent", the footer and the message reference |
+| `send_notification_email` | Send notification emails (requires write permission for interactive callers; a caller with only granular write permissions sends only to addresses on record in the organisation, at most 10). You write the subject and a plain-text body; the server adds the brand, "From the [agent] agent", the footer and the message reference |
 
 ### Examples
 

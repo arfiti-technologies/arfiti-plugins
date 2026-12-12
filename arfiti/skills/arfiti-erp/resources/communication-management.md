@@ -166,7 +166,7 @@ query("entity_email", query="bills.warehouse.acme@mail.arfiti.com")
 
 Use this tool to send email notifications from agents or when a human needs to be informed about findings, alerts, or anomalies.
 
-> **Requires write permission.** A read-only caller gets a permission error rather than sending the email — this only applies to interactive callers; agent-initiated sends run with the agent's own permissioned context.
+> **Requires write permission.** A read-only caller gets a permission error rather than sending the email — this only applies to interactive callers; agent-initiated sends run with the agent's own permissioned context. A caller with only granular write permissions (for example `ap:write`, as an agent's own user has) may send only to addresses on record in the organisation (an employee's work or personal address, a member's sign-in address) and to at most 10 recipients across `to` and `cc`; any other address refuses the whole send.
 
 > **Counts toward the plan's business emails.** On the Free plan an organisation sends 100 business emails a calendar month. Once they are used, the email is not sent and the result says so with the plan's sentence; tell the user it was not sent and that it can go again from the 1st (or contact us for more). Do not retry it the same month.
 

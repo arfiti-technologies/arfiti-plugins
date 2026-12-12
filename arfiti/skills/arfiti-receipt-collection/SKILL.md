@@ -116,7 +116,9 @@ applied: report it under `gaps`.
 item (Step 3). Send no reminder and escalate nothing. Then ask the
 organisation's owner once how they want missing receipts chased: first look
 for an open task of yours with subject type `agent_rules` (`query("agent_request",
-filters={"legal_entity_id": X, "status": "pending"})`, read `request_data`);
+filters={"legal_entity_id": X, "status": "pending"})`, then
+`get_entity("agent_request", <id>)` for each to read `request_data`, which the
+list does not return);
 if there is none, raise one `question` task with no assignee, subject
 `{"type": "agent_rules", "id": "receipts_collector_agent", "label": "How missing receipts are chased"}`,
 asking who should be reminded, after how many days, how many times, and
@@ -130,9 +132,10 @@ Read the records; never take the first message's counts as the list.
    `query("card_purchase", filters={"legal_entity_id": X, "action_owner": "employee", "documentation_state": "missing"})`
    and the same with `"documentation_state": "draft"` (a receipt attached
    and not sent for review). Page through all of them. Each row gives the
-   purchase `id`, `employee_id`, `transaction_date`, `merchant_name`,
-   `net_amount`, `currency_code`; `get_entity("card_purchase", <id>)` gives
-   its `source_legs` (the charges, `card_transaction_id` each).
+   purchase `id`, `transaction_date`, `merchant_name`, `net_amount`,
+   `currency_code`; `get_entity("card_purchase", <id>)` gives its
+   `employee_id` and its `source_legs` (the charges, `card_transaction_id`
+   each), which the list does not return.
 2. **Rejected receipts**:
    `query("card_transaction", filters={"legal_entity_id": X, "receipt_status": "rejected"})`.
    The employee has to give a better receipt or an explanation.

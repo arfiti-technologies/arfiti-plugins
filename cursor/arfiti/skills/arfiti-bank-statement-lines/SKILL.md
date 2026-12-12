@@ -201,8 +201,10 @@ Stop at the first check that settles the line.
    **A card refund on a bank line.** A credit from a merchant whose
    charge was a card charge (a `CARD_EXPENSE` posted from a card row), not
    a bank payment. Post the line as a `CARD_EXPENSE` with the card sides
-   reversed: debit this bank account's GL account, credit the account the
-   charge debited (several candidate charges below: the account they
+   reversed: debit this bank account's GL account, credit each account the
+   charge debited for the same amounts (the expense and any tax line: the
+   link below is refused unless the refund's credits mirror the charge's
+   debits account by account; several candidate charges below: the accounts they
    share; if they differ, `arfiti-account-choice` decides), same vendor, `reference_number` `BSL-<line id>`, the
    description naming the charge it refunds. Match the line to it (step 5).
    Then look for the charge it refunds:
@@ -229,8 +231,9 @@ Stop at the first check that settles the line.
      way, link nothing, and raise a `question` task: a partial refund is
      settled against the supplier's credit note, which a person decides.
    A refusal of the link names the rule the pair breaks (vendor, currency,
-   amount, date, a live application on either side): report it, do not
-   retry with another charge.
+   amount, date, a live application on either side, the refund's credits not
+   mirroring the charge's debits, a purchase that holds several card
+   charges): report it, do not retry with another charge.
 4. **Own accounts.** The counterparty is the entity itself (its name, or the
    IBAN or account number of one of its bank accounts in `metadata` or the
    description): a `BANK_TRANSFER` between the two accounts' GL accounts.
@@ -537,8 +540,9 @@ note in your report that the charge is now posted.
 A card run is started for the days just imported (or a bill just linked). A
 charge an earlier run left open (waiting for a supplier the master-data agent
 created, for an answer, for a receipt the client's rules wait for) is in no
-later run's days, so every card run also covers the programme's charges still
-open from before them: `earlier_open_charges` in the first message counts
+later run's days, so every card run started by an import or a sync also covers
+the programme's charges still open from before them (a run for a bill just
+linked stays on its own charges and carries no such count): `earlier_open_charges` in the first message counts
 them, and the period starts at the earliest. Work them the normal way (step 2,
 this step), and in addition:
 

@@ -172,6 +172,7 @@ picked, there is no matching problem.
 attach  (page upload, or card_transaction.attach_receipt)
   → row in card_transaction_receipts, file in R2
   → receipt_status = 'uploaded'          ← a draft; nothing else happens
+                                          (the page upload goes straight on to submit)
 
 submit  ("Send for review", or card_transaction.submit_receipt)
   → receipt_status = 'processing'
@@ -563,7 +564,8 @@ look filed but are not.
 
 Ask the accountant to select them on the Card expenses page and click
 **Request receipt**. That queues an immediate targeted run, bypassing the age
-thresholds.
+thresholds. Where receipt collection is run by the managed agent, it starts
+one session for exactly those charges and raises a task for each.
 
 ### "I sent it — why does it still say I owe one?"
 
@@ -598,7 +600,9 @@ invoice concern, not a receipt one. See
 
 ## Key takeaways
 
-- A receipt **documents** an already-posted charge; it never posts anything.
+- A card receipt is posted **once**, as the purchase's one bill
+  (`AP_INVOICE`), by the bill agent. It never creates a second expense, and
+  the charge may be posted before or after it.
 - **Attaching is not submitting.** `attach_receipt` leaves the charge at
   `uploaded` and starts nothing. `submit_receipt` is what hands it over. A
   receipt that is attached and not submitted is not documented and is still
@@ -608,10 +612,13 @@ invoice concern, not a receipt one. See
 - Two intake paths: filed against a charge and submitted, or emailed in
   (`bills@` or `receipts@` — both reach the bill pipeline for a merchant
   document) and posted as a bill. Both are normal.
-- **A bill that arrives carrying a card link settles that charge
-  immediately** — as two postings, the application and a
-  `CARD_EXPENSE_RECLASS` journal. An unlinked bill still waits for the
-  reconciliation agent's next sweep.
+- **The bill agent links, reconciliation settles.** A bill that arrives
+  for a card purchase is linked to it (`link_existing_bill`); the
+  reconciliation agent then applies it to the charge and posts the
+  `CARD_EXPENSE_RECLASS` journal. Nothing is settled at the moment of
+  linking, and a purchase that already has a bill gets no second one unless
+  a finance person links it with `additional_bill: true` (an agent's own
+  second link is refused; a credit note is still linked).
 - **A till slip forwarded into the bill pipeline is not a guaranteed
   auto-post** — its extraction confidence is usually below the default
   review threshold, so it commonly lands with a human.

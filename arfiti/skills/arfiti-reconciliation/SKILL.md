@@ -522,7 +522,10 @@ Purchase"):
      that charge's amount in the bill currency (plus `source_applied_amount`
      when currencies differ, step 5d).
    - One purchase settling several bills: link each bill, then one call with
-     the card expense as source and one `applications` entry per bill.
+     the card expense as source and one `applications` entry per bill. Your
+     own second link on a purchase is refused (one purchase has one bill):
+     a further bill is linked by a finance person with `additional_bill:
+     true`; until then raise the question in step 1.
    - Cross-currency, single leg: `applied_amount` in the bill currency;
      `source_applied_amount` as step 5d says (omit it for the
      original-amount case).
