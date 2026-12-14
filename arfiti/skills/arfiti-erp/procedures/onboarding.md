@@ -70,21 +70,22 @@ get_onboarding(action="check_status")
 
 - If `needs_onboarding` is `false` → org is already set up. Report from the answer the facts read now for each entity the caller can access (`setup_info.entities`: posting accounts, active posting profiles and their types, tax codes, active customers and vendors, posted opening entries and their dates, posted documents by type, whether payroll and expenses are in use, the fiscal period containing today) and the `needs_attention` items, which are decided from those facts (an unconfirmed reporting timezone among them). State the facts; never call the books ready to post (`ready_to_post` means only that the chart and one active profile exist; a posting also needs a profile for its type and an open period for its date). Make the offers in `setup_info.next_step_offers` that the person has not taken up (Step 6, item 3). Old task results in `get_checklist` are historical: a custom chart's `create_coa` and `create_posting_profiles` stay `skipped` with `needs_configuration` after the chart and profiles were created, and an import task skipped (with "No ... data provided", or, for customers, vendors and employees since AR-1572, "Onboarding imports no ...", which it says whether or not a file was given) says nothing about whether the records exist now (customers, vendors or opening balances may exist). Speak from the facts: never say an import was skipped "so nothing exists" or that setup stopped at the chart while the facts show posted documents. Before proposing an import or saying something is missing, check the counts and the saved records (`query`). Payroll, expenses and fixed assets are optional: raise one only where the facts show it in use or the person says it applies; otherwise ask whether it does. To say whether a posting has a line on a control account (receivables, payables, bank), read its journal lines with `query("transaction_line", filters={"transaction_id": ...})`; a document's own lines are not the journal and never show that a ledger line is missing. Then ask what the user needs help with.
 - If the answer has `choices_waiting_confirmation` → `start` saved choices the person has not confirmed and nothing has run. Show them `read_back`, wait for their reply, then call `confirm_call` (or `start` again with a changed answer).
-- If `needs_onboarding` is `true` → continue to Step 2.
+- If `has_legal_entity` is `false` → the organisation is empty: every sign-in through the connector creates one. If the person has not said what they want, offer the ways to start from `ways_to_start` and let them choose: set up my company, move my books from another system, or just looking (say what Arfiti does and what setup would ask; nothing is written). If they have said, go straight to it. Never create records to demonstrate. For setup or a move, continue to Step 2.
+- If `needs_onboarding` is `true` and an entity exists → continue to Step 2 (the answer's message says which steps are left).
 
 ### Step 2: Collect Company Details
 
-Ask the user every row; each one changes accounting outcomes:
+Ask the user every row; each one changes accounting outcomes. Ask the first two first (the country, and whether the business is new or moving from another system), since they decide what the rest should be (a move points to the person's own chart and their real financial year); then the others:
 
 | Field | Ask | Example | Used by `start` |
 |-------|-----|---------|-----------------|
 | Country | Yes | EE, US, GB, DE (2-letter ISO) | `country_code` |
+| New business, or moving from another system? | Yes | "moving from QuickBooks" | not a `start` parameter: decides the migration offer in Step 6 (do not ask it again there) |
 | Chart of accounts | Yes | IFRS template, US GAAP template, or their own chart | `accounting_standard` |
 | Tax jurisdiction | Yes | EU, US, UK | `tax_jurisdiction` |
 | Fiscal year start month | Yes | 1 = January, 4 = April | `fiscal_year_start_month` |
 | Registered for VAT? | Yes (same as `add_entity`) | true/false, and the number | `is_vat_registered` (VAT only; a US sales-tax registration is recorded separately, see below) |
 | Reporting timezone | Yes | America/New_York | not a `start` parameter: set once the entity exists |
-| New business, or moving from another system? | Yes | "moving from QuickBooks" | not a `start` parameter: decides the migration offer in Step 6 (do not ask it again there) |
 
 **Moving from another system?** Also ask the last day the old books cover, and set the fiscal-year start to the company's real financial year (the opening balances are dated against it). When that last day is a financial year's end, the trial balance may still hold income and expense accounts: [Bulk Import: Before you import](../resources/bulk-import.md#before-you-import-what-to-ask-and-check) lists what to ask and check before any opening balance is posted.
 
@@ -297,8 +298,8 @@ You called `initialize_entity` before the legal entity was created. Do NOT call 
 
 ---
 
-**Version**: 1.4
-**Last Updated**: 2026-11-23
+**Version**: 1.5
+**Last Updated**: 2026-12-14
 
 ### Recovery and verification
 

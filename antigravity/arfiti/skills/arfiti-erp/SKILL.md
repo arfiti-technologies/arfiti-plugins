@@ -107,7 +107,7 @@ Never loop `submit()` for bulk data. Inspect errors and `status="partial"`; comp
 
 ### First Conversation
 
-When the user says “start onboarding”, first call `get_onboarding(action="check_status")`, then follow `procedures/onboarding.md`. Collect country and accounting preferences; do not assume IFRS. `start` and `run_wave` create the first entity. Stop and report failed tasks; do not disguise failures as skips or keep repeating a blocked wave.
+Call `get_onboarding(action="check_status")` first. An organisation with no legal entity is empty (every sign-in through the connector creates one): if the person has not said what they want, offer the ways to start in its `ways_to_start` (set up my company, move my books from another system, or just looking, where nothing is written) and let them choose; if they have, go straight to it. Never create records to demonstrate. For setup follow `procedures/onboarding.md`: ask the country and whether the business is new or moving from another system first, then the chart and the other choices; do not assume IFRS. `start` and `run_wave` create the first entity. Stop and report failed tasks; do not disguise failures as skips or keep repeating a blocked wave.
 
 ---
 

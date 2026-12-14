@@ -2,6 +2,18 @@
 
 ![Arfiti](assets/icon.png)
 
+Run your company's books by talking to Claude. Arfiti is a buttonless ERP: ledger, bills,
+invoices, bank, VAT and reports, run from the conversation, with approvals and an audit trail.
+
+## Start here
+
+After you sign in, your account is empty. Type `/arfiti:get-started`, or pick one:
+
+- **Starting your books?** "Set up my company in Arfiti."
+- **Moving from another system?** `/arfiti:start-migration`
+
+## What's inside
+
 The Arfiti finance system inside Claude, in one plugin. It connects Claude to your Arfiti
 organisation through the Arfiti MCP connector and teaches it how to use it: the `submit` write
 gateway and its approval lanes; the `query`, `get_entity` and `generate_report` read tools;
@@ -77,6 +89,7 @@ It replaces the seven `arfiti-core-*` plugins (November 2026).
 | `/arfiti:dimension-analysis` | Present a P&L by department, project or other dimension: one server income statement per dimension value, an untagged column and the entity total, without adding the columns up. Uses format_dimension_analysis.py. |
 | `/arfiti:financial-summary` | Present a one-page summary from the server's income statement, balance sheet and cash flow for one period, with labelled ratios and period-length days outstanding. Uses format_financial_summary.py. |
 | `/arfiti:forecast-budget` | Create a mid-year forecast by blending YTD actuals with projected amounts for remaining months. |
+| `/arfiti:get-started` | Start with Arfiti - see where your account stands and choose a way in - set up your company, move your books from another system, or just look around - and Claude takes you down that path. |
 | `/arfiti:import-data` | Import a specific type of data into Arfiti. Provides format guidance and walks through the import process for vendors, customers, items, employees, transactions, or opening balances. |
 | `/arfiti:migration-status` | Check the current progress of your ERP migration across all phases. Shows what's done, what's next, and any blockers. |
 | `/arfiti:preview-allocation` | Calculate and preview an allocation without submitting it. Supports standalone and document-linked modes. |
