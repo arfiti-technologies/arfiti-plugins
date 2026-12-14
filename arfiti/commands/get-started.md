@@ -11,9 +11,9 @@ Help me start with Arfiti. Change nothing in my account until I have chosen a wa
 
 2. **If my account is set up** (`needs_onboarding: false`): tell me from the facts in the answer what my books hold now (`setup_info.entities`) and what `needs_attention` lists. Then ask what I want to do, and offer the optional `next_step_offers` I have not taken up. Do not offer setup again.
 
-3. **If setup is under way** (the answer has `choices_waiting_confirmation`, or a legal entity with open setup tasks): say where it stopped and continue it from the answer: show me `read_back` and wait for my reply, or run the next wave. Do not start again.
+3. **If setup is under way** (the answer has `choices_waiting_confirmation` or `setup_started`, or a legal entity with open setup tasks): say where it stopped and continue it from the answer: show me `read_back` and wait for my reply, or run the next wave. If the answer says an owner or admin with access to every entity must continue, tell me that instead of running it. Do not start again.
 
-4. **If my account is empty** (`has_legal_entity: false`): it was created when I signed in. Unless I already said what I want, offer me these three ways and let me choose:
+4. **If my account is empty** (`has_legal_entity: false` and no `setup_started`): it was created when I signed in. Unless I already said what I want, offer me these three ways and let me choose:
    - **Set up my company.** Your books in Arfiti, from a few questions. Nothing is created until I confirm my answers.
    - **Move my books from another system.** Setup first, then the migration.
    - **Just looking.** Tell me what Arfiti does and what setup would ask. Nothing is written.
