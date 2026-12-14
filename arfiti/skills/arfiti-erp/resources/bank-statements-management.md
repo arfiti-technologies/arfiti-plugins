@@ -426,9 +426,9 @@ posting flow.
 
 If a card statement references a card number or IBAN that doesn't match any issued card:
 
-> "I found transactions for card ending in **9123** but no card with this number exists in program **Arfiti Corporate Card**. Should I create a new card?"
+> "I found transactions for card ending in **9123** but no card with this number exists in program **Arfiti Corporate Card**. Should I record a new card?"
 >
-> 1. **Yes, issue a new card** — Specify employee
+> 1. **Yes, record a new card** — Specify employee
 > 2. **It belongs to an existing card** — Select from list
 > 3. **Skip these transactions**
 

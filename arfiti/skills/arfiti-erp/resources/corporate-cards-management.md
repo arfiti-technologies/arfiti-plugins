@@ -137,7 +137,7 @@ Corporate cards enable employee spending with automated transaction tracking, ca
 
 **What you can do:**
 - Create and manage card programs (company-level card configurations)
-- Issue cards to employees with spending limits
+- Record cards for employees with spending limits (creating a card at a provider is done in the admin dashboard, not here)
 - View and categorize card transactions
 - Submit transactions for approval and GL posting
 - Reconcile card transactions
@@ -158,7 +158,7 @@ Corporate cards enable employee spending with automated transaction tracking, ca
 | `submit(object_type="card_program", operation="create", data='{...}')` | Create card program |
 | `submit(object_type="card_program", operation="update", data='{...}')` | Update card program |
 | `submit(object_type="card_program", operation="deactivate", data='{...}')` | Deactivate card program |
-| `submit(object_type="card", operation="issue", data='{...}')` | Issue card to employee |
+| `submit(object_type="card", operation="issue", data='{...}')` | Record a card for an employee (manual programs; refused on provider-linked programs) |
 | `submit(object_type="card", operation="activate", data='{...}')` | Activate issued card |
 | `submit(object_type="card", operation="suspend", data='{...}')` | Suspend card |
 | `submit(object_type="card", operation="cancel", data='{...}')` | Cancel card |
@@ -341,6 +341,10 @@ submit(object_type="card_program", operation="deactivate", data=JSON.stringify({
 Cards are issued to employees under a card program.
 
 ### Issuing a Card
+
+On a manual program this records a card the bank issued elsewhere. On a program
+linked to a card provider it is refused here: the person issues the card in the
+admin dashboard (see "Provider-backed cards" below).
 
 ```javascript
 // Option 1: Using entity-level employee_id
@@ -797,7 +801,7 @@ When processing card statements, the agent should validate that cards and progra
 
 **Unknown card number in statement:**
 > "Statement contains transactions for card ending in **4242** but no card with this number exists in program **Arfiti Corporate Card**. What should I do?"
-> 1. **Issue a new card** for this number
+> 1. **Record a new card** for this number
 > 2. **Map to existing card** (select from list)
 > 3. **Skip these transactions**
 
@@ -864,7 +868,7 @@ submit(object_type="card_program", operation="create", data=JSON.stringify({
   gl_expense_account_number: "6500"
 }))
 
-// Step 2: Issue cards to employees
+// Step 2: Record cards for employees (manual program; on a provider-linked program the person issues the card in the admin dashboard)
 submit(object_type="card", operation="issue", data=JSON.stringify({
   card_program_id: 1,
   legal_entity_id: 9,
@@ -1208,15 +1212,24 @@ The `bank_transaction_processor` agent will detect the credit card account type 
 
 ## Provider-backed cards (Revolut programs)
 
-On a card program linked to the Revolut connector, the card workflows act at
-Revolut first: `card.issue` creates a **virtual** card for the employee
-(matched to a Revolut team member by work email — the employee record needs
-the same email) and records it active; `card.suspend` freezes, `card.reactivate`
-unfreezes, `card.cancel` terminates (final). `card.issue` accepts
-`employee_id` or `master_employee_id`. Physical cards are ordered in the
-Revolut app and appear here on the next card sync. If the provider refuses
+**You cannot create a card at a provider from here.** On a card program linked
+to the Revolut connector, `card.issue` through `submit` is refused with
+`operation_not_available_via_mcp`, and so is approving or editing such a pending
+submission (you can still reject it or request changes). Tell the person to do
+it in the admin dashboard: Records → Card programs → open the program →
+**Issue virtual card**; a waiting one is approved in Tasks. Do not retry and do
+not look for another route. The dashboard creates a **virtual** card for the
+employee (matched to a Revolut team member by work email — the employee record
+needs the same email) and records it active. Physical cards are ordered in the
+Revolut app and appear here on the next card sync.
+
+On those programs `card.suspend` freezes the card at Revolut, `card.reactivate`
+unfreezes it and `card.cancel` terminates it (final). If the provider refuses
 (e.g. the card is admin-locked in the app), the message says so — relay it,
 do not retry.
+
+On a manual program (no provider), `card.issue` only records a card the bank
+issued elsewhere, and works as described above.
 
 
 ## Purchase evidence investigation (September 2026)

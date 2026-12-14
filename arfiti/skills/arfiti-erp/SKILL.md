@@ -61,6 +61,8 @@ Arfiti exposes 24 tools. Read-only tools never change anything; write tools ask 
 
 Money movement is not offered through these tools. Transmitting a payment batch (`payment_batch.transmit`) and exchanging currency (`fx_exchange.execute`) are refused on `submit`, and approving or editing such a pending submission is refused on `manage_submissions` (`operation_not_available_via_mcp`); rejecting it or requesting changes still works. The user transmits payment batches in the admin dashboard (Runs → Payment proposals → open the batch → Transmit) and exchanges currency at their bank. You can prepare everything before that point: build and submit the batch, check its lines, quote an exchange with `get_connectors(action="fx_quote", ...)`.
 
+Creating a payment card at a provider is not offered either. `card.issue` through `submit` on a card program linked to a card provider is refused the same way (`operation_not_available_via_mcp`), as is approving or editing such a pending submission. The user issues the card in the admin dashboard (Records → Card programs → open the program → Issue virtual card). On a manual program `card.issue` only records a card the bank issued elsewhere and works here.
+
 ---
 
 ## Tool Syntax (CRITICAL)
