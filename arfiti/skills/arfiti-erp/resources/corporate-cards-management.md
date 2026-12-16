@@ -36,17 +36,22 @@ purchase management or financial changes.
 
 ### Who may manage a purchase
 
-`card_purchase.manage` is for a person whose membership is owner, admin or
-accountant with access to the entity. An agent signed in as its own user (a
-managed agent) may take two actions when its role gives `ap:write` for the
-entity: `link_existing_bill` and `request_settlement_review`. A link between
+The card purchase operations (`card_purchase.group_sources`,
+`.link_existing_bill`, `.request_settlement_review`, `.accept_evidence`,
+`.waive`, `.mark_not_required`, `.request_evidence`,
+`.retry_confirmed_unsent_reminder`) are for a person whose membership is owner,
+admin or accountant with access to the entity. An agent signed in as its own
+user (a managed agent) may take two of them when its role gives `ap:write` for
+the entity: `card_purchase.link_existing_bill` and
+`card_purchase.request_settlement_review`. `card_purchase.manage` with an
+`action` is their deprecated alias. A link between
 different vendors still needs a person's approved settlement review. Every
 other action is refused for an agent; raise a review task for a person instead.
 
 ### Reviewing a purchase's documentation
 
-`accept_evidence`, `waive`, `not_required` and `request_evidence` are a finance
-person's decisions about the evidence as it stands. When you act for that
+`card_purchase.accept_evidence`, `.waive`, `.mark_not_required` and
+`.request_evidence` are a finance person's decisions about the evidence as it stands. When you act for that
 person (they asked you to, under their own login):
 
 1. Read the purchase: `get_entity("card_purchase", <id>)`. It returns `version`,
@@ -56,8 +61,9 @@ person (they asked you to, under their own login):
    enough to review.
 2. Show the person that evidence and get their decision and reason. Accepting
    needs a receipt on a card transaction or a linked bill with its source
-   document; with neither, the choice is `waive` or `not_required`.
-3. Submit `card_purchase.manage` with `expected_version` = the `version` and
+   document; with neither, the choice is `waive` or `mark_not_required`.
+3. Submit the decision's operation (`card_purchase.accept_evidence`, ...) with
+   `expected_version` = the `version` and
    `evidence_fingerprint` = the `evidence_fingerprint` you read.
 
 A refusal starting "Purchase changed since it was read" or "Evidence changed
@@ -101,7 +107,7 @@ more open charges of the same vendor, currency and amount, a person picks
 refund is not linked this way: it is settled against the supplier's credit
 note, which is not built yet; until then a finance person decides it.
 
-Use the backend purchase workspace and shared matching decision; do not implement a competing card matcher in conversation. Preserve provider rows and show net purchase spend. Reference conflicts and competing candidates require review. A paid/settled item can still lack documentation; attach missing source evidence to the existing bill. Evidence review and waiver use `card_purchase.manage` with the current version, evidence fingerprint and reason (above); grouping uses the current version and reason. Never infer write-off authority from matching tolerance.
+Use the backend purchase workspace and shared matching decision; do not implement a competing card matcher in conversation. Preserve provider rows and show net purchase spend. Reference conflicts and competing candidates require review. A paid/settled item can still lack documentation; attach missing source evidence to the existing bill. Evidence review and waiver use `card_purchase.accept_evidence`, `.waive`, `.mark_not_required` or `.request_evidence` with the current version, evidence fingerprint and reason (above); grouping uses the current version and reason. Never infer write-off authority from matching tolerance.
 
 Receipt follow-up belongs to the purchase obligation, with one owner and deduplicated reminder stages. Automation and delivery are report-only until the entity rollout settings are explicitly enabled. Statement coverage and opening/movement/closing balance controls must pass independently of agent match counts. August deletion/replay requires its own reviewed manifest and explicit authorization through transaction.delete; implementation permission does not authorize it.
 
@@ -1270,7 +1276,7 @@ not a card spending account. The generated code is retained in the audit entry.
 
 ## Card receipt posting and dimension recovery (2026-10-06)
 
-Documentation acceptance, source GL posting and AP settlement are independent. If a receipt has already produced a bill but the card charge is unposted, process the existing source through the Bank agent in card mode, scoped by `legal_entity_id` and `card_transaction_ids`. Verify `posted_transaction_id`; then link the existing bill through `card_purchase.manage` and settle through `reconciliation.match` with scope `ap` and the current purchase version. Do not create another bill or manually adjust expense accounts to bypass this sequence.
+Documentation acceptance, source GL posting and AP settlement are independent. If a receipt has already produced a bill but the card charge is unposted, process the existing source through the Bank agent in card mode, scoped by `legal_entity_id` and `card_transaction_ids`. Verify `posted_transaction_id`; then link the existing bill through `card_purchase.link_existing_bill` and settle through `reconciliation.match` with scope `ap` and the current purchase version. Do not create another bill or manually adjust expense accounts to bypass this sequence.
 
 Cardholder defaults are used only when the transaction workflow enables `employee` as a dimension default source. A receipt uses its exact stored attachment-to-card link within the same entity; the cardholder is resolved for the posting date. Ambiguous links/history refuse processing. Explicit dimension values take precedence; reviewed Bill dimensions remain frozen. Business-purpose text is not a structured dimension assignment, and an employee's defaults do not automatically supply a project or override a product. Configure required dimensions and review missing values instead of assuming successful posting proves complete classification.
 

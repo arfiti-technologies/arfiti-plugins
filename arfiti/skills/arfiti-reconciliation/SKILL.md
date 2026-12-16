@@ -420,7 +420,7 @@ residue.
 
 `get_submissions(action="schema", object_type="reconciliation",
 operation="match")` and `get_submissions(action="schema",
-object_type="card_purchase", operation="manage")` once each.
+object_type="card_purchase", operation="link_existing_bill")` once each.
 
 **Non-card payments** (one call per payment; several invoices go in one
 `applications` list):
@@ -472,9 +472,8 @@ Purchase"):
 1. **Link the bill to the purchase** (records your decision and evidence; no
    ledger write):
    ```
-   submit(object_type="card_purchase", operation="manage", data=JSON.stringify({
-     "legal_entity_id": X, "purchase_id": <purchase id>, "expected_version": <version>,
-     "action": "link_existing_bill", "bill_transaction_id": <bill id>,
+   submit(object_type="card_purchase", operation="link_existing_bill", data=JSON.stringify({
+     "legal_entity_id": X, "purchase_id": <purchase id>, "expected_version": <verting_bill", "bill_transaction_id": <bill id>,
      "reason": "<the evidence in one or two sentences>"
    }), idempotency_key="recon-<legal_entity_id>-link-<purchase id>-<bill id>")
    ```
@@ -484,8 +483,8 @@ Purchase"):
    monthly charges, several holds), and it records why. Skip it only when
    the purchase's `bills` already shows a `document_link` to that bill.
    The bill's vendor must be the purchase's vendor. When the card paid a
-   bill from a different vendor (a merchant of record, a booking site), use
-   `"action": "request_settlement_review"` with `relationship_reference`
+   bill from a different vendor (a merchant of record, a booking site), submit
+   `card_purchase.request_settlement_review` with `relationship_reference`
    (the reference both documents carry) and `attachment_ids` (the bill's
    attachments) instead: it creates a review task for a person, and the
    approval posts the settlement. Report it as `pending_approval`.
@@ -551,8 +550,8 @@ or its `posted_transaction_id`):
 `submit(object_type="card_statement_line", operation="match", data=JSON.stringify({"card_transaction_id": C,
 "gl_transaction_id": G, "legal_entity_id": X}))`.
 
-**Documentation decisions are a person's.** `card_purchase.manage` actions
-`accept_evidence`, `waive`, `not_required` and `request_evidence` decide
+**Documentation decisions are a person's.** `card_purchase.accept_evidence`,
+`.waive`, `.mark_not_required` and `.request_evidence` decide
 whether a purchase's receipt is enough, missing or not needed. The gateway
 refuses them for you whatever you send ("it is a finance person's review
 decision"), with or without the purchase's `evidence_fingerprint`. Do not

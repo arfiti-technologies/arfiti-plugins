@@ -53,7 +53,7 @@ their original consumer; verify the active revision before relying on 1.1.0 beha
 
 ## Card purchase policy
 
-Use the backend purchase workspace and shared matching decision; do not implement a competing card matcher in conversation. Preserve provider rows and show net purchase spend. Reference conflicts and competing candidates require review. A paid/settled item can still lack documentation; attach missing source evidence to the existing bill. Evidence review, waiver and grouping use `card_purchase.manage` with current version, evidence fingerprint and reason. Never infer write-off authority from matching tolerance.
+Use the backend purchase workspace and shared matching decision; do not implement a competing card matcher in conversation. Preserve provider rows and show net purchase spend. Reference conflicts and competing candidates require review. A paid/settled item can still lack documentation; attach missing source evidence to the existing bill. Evidence review, waiver and grouping use `card_purchase.accept_evidence`, `.waive`, `.mark_not_required` or `.request_evidence` with current version, evidence fingerprint and reason. Never infer write-off authority from matching tolerance.
 
 Receipt follow-up belongs to the purchase obligation, with one owner and deduplicated reminder stages. Automation and delivery are report-only until the entity rollout settings are explicitly enabled. Statement coverage and opening/movement/closing balance controls must pass independently of agent match counts. August deletion/replay requires its own reviewed manifest and explicit authorization through transaction.delete; implementation permission does not authorize it.
 
@@ -239,7 +239,7 @@ guessing, and this design deliberately refuses amount/date similarity as
 identity — three €50 fills at one petrol station are three purchases, not one.
 If the provider gives you nothing, leave it out and let the rows resolve as
 singletons; finance can group them explicitly through
-`card_purchase.manage`, which records who decided and why.
+the card purchase review operations (`card_purchase.accept_evidence`, `.waive`, `.mark_not_required`, `.request_evidence`), which record who decided and why.
 
 ### The provider's own stated total, when there is one — OPTIONAL
 

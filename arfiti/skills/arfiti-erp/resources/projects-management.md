@@ -13,16 +13,18 @@ Comprehensive guide to project tracking, team management, time tracking, and pro
 | `project.delete` | Soft-delete project | Red |
 | `project.assign_to_entity` | Assign project to entity | Green |
 | `project.close` | Close/complete project | Yellow |
-| `project.team_member.manage` | Add/update/delete team members | Green |
-| `project.milestone.manage` | Add/update/delete milestones | Green |
-| `project.task.manage` | Add/update/delete tasks | Green |
-| `project.time_entry.manage` | Add/update/delete/submit/approve time entries | Green/Yellow |
-| `project.budget.manage` | Add/update/delete budget categories | Green |
-| `project.dimension.manage` | Add/delete dimension assignments | Green |
-| `project.expense.manage` | Add/update/delete expense allocations | Yellow |
-| `project.revenue.manage` | Add/update/delete revenue allocations | Yellow |
+| `project.team_member.create` / `.update` / `.delete` | Add, change or remove a team member | Green |
+| `project.milestone.create` / `.update` / `.delete` | Add, change or remove a milestone | Green |
+| `project.task.create` / `.update` / `.delete` | Add, change or remove a task | Green |
+| `project.time_entry.create` / `.update` / `.delete` / `.submit` / `.approve` / `.reject` | Time entries and their approval | Green/Yellow |
+| `project.budget.create` / `.update` / `.delete` | Budget categories | Green |
+| `project.dimension.create` / `.update` / `.delete` | Dimension assignments | Green |
+| `project.expense.create` / `.update` / `.delete` | Expense allocations | Yellow |
+| `project.revenue.create` / `.update` / `.delete` | Revenue allocations | Yellow |
 
 Lanes are assigned by your organisation's workflow rules; the submit() result is authoritative.
+
+Each sub-record operation needs `legal_entity_id` and one of `project_id`, `global_project_id` or `project_code`, and takes only the fields its action reads. Do not send `action`: the operation sets it. The older `project.<sub>.manage` with an `action` field is deprecated; it still works, and the answer's `deprecated_operation` names the operation to use instead.
 
 > **IMPORTANT — Schema Discovery Required**: Before calling `submit()` for any workflow below, you MUST first call `get_submissions(action='schema', object_type, operation)` to discover the exact required and optional fields. Each organization configures different field requirements. Never assume the fields listed below are complete — always check the schema first.
 
@@ -347,8 +349,7 @@ submit(object_type="project", operation="close", data=JSON.stringify({
 Add team member to project.
 
 ```javascript
-submit(object_type="project.team_member", operation="manage", data=JSON.stringify({
-    action: "add",
+submit(object_type="project.team_member", operation="create", data=JSON.stringify({
     global_project_id: "PROJ-000001",
     legal_entity_id: 13,
     employee_id: 67,
@@ -382,8 +383,8 @@ submit(object_type="project.team_member", operation="manage", data=JSON.stringif
 Update team member allocation or rate.
 
 ```javascript
-submit(object_type="project.team_member", operation="manage", data=JSON.stringify({
-    action: "update",
+submit(object_type="project.team_member", operation="update", data=JSON.stringify({
+    legal_entity_id: 13,
     team_member_id: 456,
     global_project_id: "PROJ-000001",
     allocation_pct: 100.00,
@@ -396,8 +397,8 @@ submit(object_type="project.team_member", operation="manage", data=JSON.stringif
 Remove team member from project.
 
 ```javascript
-submit(object_type="project.team_member", operation="manage", data=JSON.stringify({
-    action: "delete",
+submit(object_type="project.team_member", operation="delete", data=JSON.stringify({
+    legal_entity_id: 13,
     team_member_id: 456,
     global_project_id: "PROJ-000001",
     end_date: "2024-03-31"
@@ -411,8 +412,7 @@ const project_id = "PROJ-000001";
 const entity_id = 13;
 
 // Senior Developer
-submit(object_type="project.team_member", operation="manage", data=JSON.stringify({
-    action: "add",
+submit(object_type="project.team_member", operation="create", data=JSON.stringify({
     global_project_id: project_id,
     legal_entity_id: entity_id,
     employee_id: 67,
@@ -422,8 +422,7 @@ submit(object_type="project.team_member", operation="manage", data=JSON.stringif
 }))
 
 // Junior Developer
-submit(object_type="project.team_member", operation="manage", data=JSON.stringify({
-    action: "add",
+submit(object_type="project.team_member", operation="create", data=JSON.stringify({
     global_project_id: project_id,
     legal_entity_id: entity_id,
     employee_id: 68,
@@ -433,8 +432,7 @@ submit(object_type="project.team_member", operation="manage", data=JSON.stringif
 }))
 
 // Designer
-submit(object_type="project.team_member", operation="manage", data=JSON.stringify({
-    action: "add",
+submit(object_type="project.team_member", operation="create", data=JSON.stringify({
     global_project_id: project_id,
     legal_entity_id: entity_id,
     employee_id: 69,
@@ -444,8 +442,7 @@ submit(object_type="project.team_member", operation="manage", data=JSON.stringif
 }))
 
 // QA Engineer
-submit(object_type="project.team_member", operation="manage", data=JSON.stringify({
-    action: "add",
+submit(object_type="project.team_member", operation="create", data=JSON.stringify({
     global_project_id: project_id,
     legal_entity_id: entity_id,
     employee_id: 70,
@@ -464,8 +461,7 @@ submit(object_type="project.team_member", operation="manage", data=JSON.stringif
 Create project milestone/deliverable.
 
 ```javascript
-submit(object_type="project.milestone", operation="manage", data=JSON.stringify({
-    action: "add",
+submit(object_type="project.milestone", operation="create", data=JSON.stringify({
     global_project_id: "PROJ-000001",
     legal_entity_id: 13,
     milestone_name: "Phase 1: Design",
@@ -491,8 +487,8 @@ submit(object_type="project.milestone", operation="manage", data=JSON.stringify(
 Update milestone details or status.
 
 ```javascript
-submit(object_type="project.milestone", operation="manage", data=JSON.stringify({
-    action: "update",
+submit(object_type="project.milestone", operation="update", data=JSON.stringify({
+    legal_entity_id: 13,
     milestone_id: 567,
     global_project_id: "PROJ-000001",
     status: "completed",
@@ -515,8 +511,8 @@ planned → in_progress → completed → invoiced
 Remove milestone from project.
 
 ```javascript
-submit(object_type="project.milestone", operation="manage", data=JSON.stringify({
-    action: "delete",
+submit(object_type="project.milestone", operation="delete", data=JSON.stringify({
+    legal_entity_id: 13,
     milestone_id: 567,
     global_project_id: "PROJ-000001"
 }))
@@ -536,8 +532,7 @@ const milestones = [
 ];
 
 for (let i = 0; i < milestones.length; i++) {
-  submit(object_type="project.milestone", operation="manage", data=JSON.stringify({
-      action: "add",
+  submit(object_type="project.milestone", operation="create", data=JSON.stringify({
       global_project_id: "PROJ-000001",
       legal_entity_id: 13,
       milestone_name: milestones[i].name,
@@ -557,8 +552,7 @@ for (let i = 0; i < milestones.length; i++) {
 Record billable or non-billable time.
 
 ```javascript
-submit(object_type="project.time_entry", operation="manage", data=JSON.stringify({
-    action: "add",
+submit(object_type="project.time_entry", operation="create", data=JSON.stringify({
     global_project_id: "PROJ-000001",
     legal_entity_id: 13,
     employee_id: 67,
@@ -586,8 +580,8 @@ submit(object_type="project.time_entry", operation="manage", data=JSON.stringify
 Update time entry details (only if status = draft).
 
 ```javascript
-submit(object_type="project.time_entry", operation="manage", data=JSON.stringify({
-    action: "update",
+submit(object_type="project.time_entry", operation="update", data=JSON.stringify({
+    legal_entity_id: 13,
     time_entry_id: 1234,
     global_project_id: "PROJ-000001",
     hours: 7.5,
@@ -600,8 +594,8 @@ submit(object_type="project.time_entry", operation="manage", data=JSON.stringify
 Submit time entry for approval.
 
 ```javascript
-submit(object_type="project.time_entry", operation="manage", data=JSON.stringify({
-    action: "submit",
+submit(object_type="project.time_entry", operation="submit", data=JSON.stringify({
+    legal_entity_id: 13,
     time_entry_id: 1234,
     global_project_id: "PROJ-000001",
     submission_notes: "Week of Feb 10-16"
@@ -615,8 +609,8 @@ submit(object_type="project.time_entry", operation="manage", data=JSON.stringify
 Approve submitted time entry (requires manager permission).
 
 ```javascript
-submit(object_type="project.time_entry", operation="manage", data=JSON.stringify({
-    action: "approve",
+submit(object_type="project.time_entry", operation="approve", data=JSON.stringify({
+    legal_entity_id: 13,
     time_entry_id: 1234,
     global_project_id: "PROJ-000001",
     approval_notes: "Approved for billing"
@@ -630,8 +624,8 @@ submit(object_type="project.time_entry", operation="manage", data=JSON.stringify
 Reject submitted time entry with reason.
 
 ```javascript
-submit(object_type="project.time_entry", operation="manage", data=JSON.stringify({
-    action: "reject",
+submit(object_type="project.time_entry", operation="reject", data=JSON.stringify({
+    legal_entity_id: 13,
     time_entry_id: 1234,
     global_project_id: "PROJ-000001",
     rejection_reason: "Please add more detail to description"
@@ -652,8 +646,8 @@ draft → submitted → approved → billed
 Delete time entry (only if status = draft or rejected).
 
 ```javascript
-submit(object_type="project.time_entry", operation="manage", data=JSON.stringify({
-    action: "delete",
+submit(object_type="project.time_entry", operation="delete", data=JSON.stringify({
+    legal_entity_id: 13,
     time_entry_id: 1234,
     global_project_id: "PROJ-000001"
 }))
@@ -668,8 +662,7 @@ submit(object_type="project.time_entry", operation="manage", data=JSON.stringify
 Link expense transaction to project.
 
 ```javascript
-submit(object_type="project.expense", operation="manage", data=JSON.stringify({
-    action: "add",
+submit(object_type="project.expense", operation="create", data=JSON.stringify({
     global_project_id: "PROJ-000001",
     legal_entity_id: 13,
     transaction_id: 456,
@@ -702,8 +695,7 @@ submit(object_type="project.expense", operation="manage", data=JSON.stringify({
 // $10K contractor invoice split between 2 projects
 
 // 60% to Website project
-submit(object_type="project.expense", operation="manage", data=JSON.stringify({
-    action: "add",
+submit(object_type="project.expense", operation="create", data=JSON.stringify({
     global_project_id: "PROJ-000001",
     legal_entity_id: 13,
     transaction_id: 456,
@@ -712,8 +704,7 @@ submit(object_type="project.expense", operation="manage", data=JSON.stringify({
 }))
 
 // 40% to Mobile App project
-submit(object_type="project.expense", operation="manage", data=JSON.stringify({
-    action: "add",
+submit(object_type="project.expense", operation="create", data=JSON.stringify({
     global_project_id: "PROJ-000002",
     legal_entity_id: 13,
     transaction_id: 456,
@@ -729,8 +720,8 @@ submit(object_type="project.expense", operation="manage", data=JSON.stringify({
 Update expense allocation amount or category.
 
 ```javascript
-submit(object_type="project.expense", operation="manage", data=JSON.stringify({
-    action: "update",
+submit(object_type="project.expense", operation="update", data=JSON.stringify({
+    legal_entity_id: 13,
     allocation_id: 789,
     global_project_id: "PROJ-000001",
     allocation_amount: 5500.00,
@@ -743,8 +734,8 @@ submit(object_type="project.expense", operation="manage", data=JSON.stringify({
 Remove expense allocation from project.
 
 ```javascript
-submit(object_type="project.expense", operation="manage", data=JSON.stringify({
-    action: "delete",
+submit(object_type="project.expense", operation="delete", data=JSON.stringify({
+    legal_entity_id: 13,
     allocation_id: 789,
     global_project_id: "PROJ-000001"
 }))
@@ -755,8 +746,7 @@ submit(object_type="project.expense", operation="manage", data=JSON.stringify({
 Link revenue transaction (invoice) to project.
 
 ```javascript
-submit(object_type="project.revenue", operation="manage", data=JSON.stringify({
-    action: "add",
+submit(object_type="project.revenue", operation="create", data=JSON.stringify({
     global_project_id: "PROJ-000001",
     legal_entity_id: 13,
     transaction_id: 789,
@@ -779,8 +769,8 @@ submit(object_type="project.revenue", operation="manage", data=JSON.stringify({
 Update revenue allocation details.
 
 ```javascript
-submit(object_type="project.revenue", operation="manage", data=JSON.stringify({
-    action: "update",
+submit(object_type="project.revenue", operation="update", data=JSON.stringify({
+    legal_entity_id: 13,
     allocation_id: 890,
     global_project_id: "PROJ-000001",
     allocation_amount: 12000.00,
@@ -793,8 +783,8 @@ submit(object_type="project.revenue", operation="manage", data=JSON.stringify({
 Remove revenue allocation from project.
 
 ```javascript
-submit(object_type="project.revenue", operation="manage", data=JSON.stringify({
-    action: "delete",
+submit(object_type="project.revenue", operation="delete", data=JSON.stringify({
+    legal_entity_id: 13,
     allocation_id: 890,
     global_project_id: "PROJ-000001"
 }))
@@ -809,8 +799,7 @@ submit(object_type="project.revenue", operation="manage", data=JSON.stringify({
 Tag project with department, cost center, or other dimensions.
 
 ```javascript
-submit(object_type="project.dimension", operation="manage", data=JSON.stringify({
-    action: "add",
+submit(object_type="project.dimension", operation="create", data=JSON.stringify({
     global_project_id: "PROJ-000001",
     legal_entity_id: 13,
     dimension_type_code: "DEPT",
@@ -825,8 +814,7 @@ const project_id = "PROJ-000001";
 const entity_id = 13;
 
 // Department
-submit(object_type="project.dimension", operation="manage", data=JSON.stringify({
-    action: "add",
+submit(object_type="project.dimension", operation="create", data=JSON.stringify({
     global_project_id: project_id,
     legal_entity_id: entity_id,
     dimension_type_code: "DEPT",
@@ -834,8 +822,7 @@ submit(object_type="project.dimension", operation="manage", data=JSON.stringify(
 }))
 
 // Cost Center
-submit(object_type="project.dimension", operation="manage", data=JSON.stringify({
-    action: "add",
+submit(object_type="project.dimension", operation="create", data=JSON.stringify({
     global_project_id: project_id,
     legal_entity_id: entity_id,
     dimension_type_code: "COST_CENTER",
@@ -843,8 +830,7 @@ submit(object_type="project.dimension", operation="manage", data=JSON.stringify(
 }))
 
 // Location
-submit(object_type="project.dimension", operation="manage", data=JSON.stringify({
-    action: "add",
+submit(object_type="project.dimension", operation="create", data=JSON.stringify({
     global_project_id: project_id,
     legal_entity_id: entity_id,
     dimension_type_code: "LOCATION",
@@ -857,8 +843,8 @@ submit(object_type="project.dimension", operation="manage", data=JSON.stringify(
 Remove dimension assignment from project.
 
 ```javascript
-submit(object_type="project.dimension", operation="manage", data=JSON.stringify({
-    action: "delete",
+submit(object_type="project.dimension", operation="delete", data=JSON.stringify({
+    legal_entity_id: 13,
     project_dimension_id: 999,
     global_project_id: "PROJ-000001"
 }))
@@ -895,8 +881,7 @@ submit(object_type="project", operation="assign_to_entity", data=JSON.stringify(
 }))
 
 // 3. Add team
-submit(object_type="project.team_member", operation="manage", data=JSON.stringify({
-    action: "add",
+submit(object_type="project.team_member", operation="create", data=JSON.stringify({
     global_project_id: "PROJ-000001",
     legal_entity_id: 13,
     employee_id: 67,
@@ -910,8 +895,7 @@ submit(object_type="project.team_member", operation="manage", data=JSON.stringif
 
 ```javascript
 // Employee records time daily
-submit(object_type="project.time_entry", operation="manage", data=JSON.stringify({
-    action: "add",
+submit(object_type="project.time_entry", operation="create", data=JSON.stringify({
     global_project_id: "PROJ-000001",
     legal_entity_id: 13,
     employee_id: 67,
@@ -923,16 +907,16 @@ submit(object_type="project.time_entry", operation="manage", data=JSON.stringify
 }))
 
 // End of week: Submit for approval
-submit(object_type="project.time_entry", operation="manage", data=JSON.stringify({
-    action: "submit",
+submit(object_type="project.time_entry", operation="submit", data=JSON.stringify({
+    legal_entity_id: 13,
     time_entry_id: 1234,
     global_project_id: "PROJ-000001",
     submission_notes: "Week of Feb 10-16, 40 hours total"
 }))
 
 // Manager approves
-submit(object_type="project.time_entry", operation="manage", data=JSON.stringify({
-    action: "approve",
+submit(object_type="project.time_entry", operation="approve", data=JSON.stringify({
+    legal_entity_id: 13,
     time_entry_id: 1234,
     global_project_id: "PROJ-000001",
     approval_notes: "Approved"
@@ -944,8 +928,7 @@ submit(object_type="project.time_entry", operation="manage", data=JSON.stringify
 ```javascript
 // Create invoice for approved time
 // Then link revenue to project
-submit(object_type="project.revenue", operation="manage", data=JSON.stringify({
-    action: "add",
+submit(object_type="project.revenue", operation="create", data=JSON.stringify({
     global_project_id: "PROJ-000001",
     legal_entity_id: 13,
     transaction_id: 789,  // Invoice transaction ID
@@ -989,8 +972,7 @@ const milestones = [
 ];
 
 for (let i = 0; i < milestones.length; i++) {
-  submit(object_type="project.milestone", operation="manage", data=JSON.stringify({
-      action: "add",
+  submit(object_type="project.milestone", operation="create", data=JSON.stringify({
       global_project_id: project.global_project_id,
       legal_entity_id: 13,
       milestone_name: milestones[i].name,
@@ -1005,8 +987,8 @@ for (let i = 0; i < milestones.length; i++) {
 
 ```javascript
 // 1. Complete milestone
-submit(object_type="project.milestone", operation="manage", data=JSON.stringify({
-    action: "update",
+submit(object_type="project.milestone", operation="update", data=JSON.stringify({
+    legal_entity_id: 13,
     milestone_id: 567,
     global_project_id: "PROJ-000002",
     status: "completed",
@@ -1021,8 +1003,7 @@ submit(object_type="project.milestone", operation="manage", data=JSON.stringify(
 // (Create invoice transaction via unified transactions)
 
 // 3. Link revenue to project
-submit(object_type="project.revenue", operation="manage", data=JSON.stringify({
-    action: "add",
+submit(object_type="project.revenue", operation="create", data=JSON.stringify({
     global_project_id: "PROJ-000002",
     legal_entity_id: 13,
     transaction_id: 890,
@@ -1032,8 +1013,8 @@ submit(object_type="project.revenue", operation="manage", data=JSON.stringify({
 }))
 
 // 4. Update milestone status
-submit(object_type="project.milestone", operation="manage", data=JSON.stringify({
-    action: "update",
+submit(object_type="project.milestone", operation="update", data=JSON.stringify({
+    legal_entity_id: 13,
     milestone_id: 567,
     global_project_id: "PROJ-000002",
     status: "invoiced",
@@ -1066,8 +1047,7 @@ submit(object_type="project", operation="assign_to_entity", data=JSON.stringify(
 }))
 
 // 3. Tag with IT department
-submit(object_type="project.dimension", operation="manage", data=JSON.stringify({
-    action: "add",
+submit(object_type="project.dimension", operation="create", data=JSON.stringify({
     global_project_id: project.global_project_id,
     legal_entity_id: 13,
     dimension_type_code: "DEPT",
@@ -1079,8 +1059,7 @@ submit(object_type="project.dimension", operation="manage", data=JSON.stringify(
 
 ```javascript
 // Track employee time (non-billable)
-submit(object_type="project.time_entry", operation="manage", data=JSON.stringify({
-    action: "add",
+submit(object_type="project.time_entry", operation="create", data=JSON.stringify({
     global_project_id: "PROJ-000003",
     legal_entity_id: 13,
     employee_id: 67,
@@ -1091,8 +1070,7 @@ submit(object_type="project.time_entry", operation="manage", data=JSON.stringify
 }))
 
 // Allocate vendor costs
-submit(object_type="project.expense", operation="manage", data=JSON.stringify({
-    action: "add",
+submit(object_type="project.expense", operation="create", data=JSON.stringify({
     global_project_id: "PROJ-000003",
     legal_entity_id: 13,
     transaction_id: 456,
@@ -1150,8 +1128,7 @@ submit(object_type="project", operation="assign_to_entity", data=JSON.stringify(
 **US Team: Create milestones and bill client**
 
 ```javascript
-submit(object_type="project.milestone", operation="manage", data=JSON.stringify({
-    action: "add",
+submit(object_type="project.milestone", operation="create", data=JSON.stringify({
     global_project_id: project.global_project_id,
     legal_entity_id: 10,  // US
     milestone_name: "Phase 1: Requirements & Design",
@@ -1164,8 +1141,7 @@ submit(object_type="project.milestone", operation="manage", data=JSON.stringify(
 **India Team: Track delivery costs**
 
 ```javascript
-submit(object_type="project.time_entry", operation="manage", data=JSON.stringify({
-    action: "add",
+submit(object_type="project.time_entry", operation="create", data=JSON.stringify({
     global_project_id: project.global_project_id,
     legal_entity_id: 15,  // India
     employee_id: 67,
@@ -1274,15 +1250,15 @@ submit(object_type="project", operation="assign_to_entity", data=JSON.stringify(
 
 ```javascript
 // GOOD: Add team member with rate first
-submit(object_type="project.team_member", operation="manage", data=JSON.stringify({
-    action: "add",
+submit(object_type="project.team_member", operation="create", data=JSON.stringify({
+    legal_entity_id: 13,
     employee_id: 67,
     billable_rate: 150.00
 }))
 
 // Then record time
-submit(object_type="project.time_entry", operation="manage", data=JSON.stringify({
-    action: "add",
+submit(object_type="project.time_entry", operation="create", data=JSON.stringify({
+    legal_entity_id: 13,
     employee_id: 67,
     billable_rate: 150.00  // Uses team member rate
 }))
@@ -1294,7 +1270,7 @@ submit(object_type="project.time_entry", operation="manage", data=JSON.stringify
 // GOOD: Define all milestones upfront
 const milestones = [...];
 for (let m of milestones) {
-  submit(object_type="project.milestone", operation="manage", data=JSON.stringify({ action: "add", ... }))
+  submit(object_type="project.milestone", operation="create", data=JSON.stringify({... }))
 }
 
 // Gives clear roadmap and billing schedule
@@ -1308,8 +1284,8 @@ for (let m of milestones) {
 // GOOD: Weekly time submission
 // Monday-Friday: Record time daily (status: draft)
 // Friday EOD: Submit all entries for the week
-submit(object_type="project.time_entry", operation="manage", data=JSON.stringify({
-    action: "submit",
+submit(object_type="project.time_entry", operation="submit", data=JSON.stringify({
+    legal_entity_id: 13,
     time_entry_ids: [1234, 1235, 1236, 1237, 1238]
 }))
 
@@ -1345,8 +1321,8 @@ submit(object_type="project.time_entry", operation="manage", data=JSON.stringify
 
 ```javascript
 // GOOD: Allocate immediately after expense recorded
-submit(object_type="project.expense", operation="manage", data=JSON.stringify({
-    action: "add",
+submit(object_type="project.expense", operation="create", data=JSON.stringify({
+    legal_entity_id: 13,
     transaction_id: 456,  // Just created
     allocation_amount: 5000.00
 }))
@@ -1358,12 +1334,12 @@ submit(object_type="project.expense", operation="manage", data=JSON.stringify({
 
 ```javascript
 // GOOD: $10K contractor split 60/40 based on actual work
-submit(object_type="project.expense", operation="manage", data=JSON.stringify({
+submit(object_type="project.expense", operation="create", data=JSON.stringify({
     global_project_id: "PROJ-000001",
     allocation_amount: 6000.00  // 60%
 }))
 
-submit(object_type="project.expense", operation="manage", data=JSON.stringify({
+submit(object_type="project.expense", operation="create", data=JSON.stringify({
     global_project_id: "PROJ-000002",
     allocation_amount: 4000.00  // 40%
 }))
@@ -1378,8 +1354,8 @@ submit(object_type="project.expense", operation="manage", data=JSON.stringify({
 ```javascript
 // GOOD: Follow the sequence
 // Step 1: Complete milestone
-submit(object_type="project.milestone", operation="manage", data=JSON.stringify({
-    action: "update",
+submit(object_type="project.milestone", operation="update", data=JSON.stringify({
+    legal_entity_id: 13,
     status: "completed",
     completion_date: "2024-02-28"
 }))
@@ -1387,15 +1363,15 @@ submit(object_type="project.milestone", operation="manage", data=JSON.stringify(
 // Step 2: Create invoice transaction
 
 // Step 3: Link revenue to project
-submit(object_type="project.revenue", operation="manage", data=JSON.stringify({
-    action: "add",
+submit(object_type="project.revenue", operation="create", data=JSON.stringify({
+    legal_entity_id: 13,
     milestone_id: 567,
     transaction_id: 789
 }))
 
 // Step 4: Update milestone
-submit(object_type="project.milestone", operation="manage", data=JSON.stringify({
-    action: "update",
+submit(object_type="project.milestone", operation="update", data=JSON.stringify({
+    legal_entity_id: 13,
     status: "invoiced",
     linked_transaction_id: 789
 }))
@@ -1434,7 +1410,7 @@ submit(object_type="project", operation="close", data=JSON.stringify({
 const project = submit(object_type="project", operation="create", data=JSON.stringify({ project_name: "Website Redesign" }))
 
 // Try to add team member (will fail!)
-submit(object_type="project.team_member", operation="manage", data=JSON.stringify({
+submit(object_type="project.team_member", operation="create", data=JSON.stringify({
     global_project_id: project.global_project_id,
     legal_entity_id: 13,
     employee_id: 67
@@ -1454,8 +1430,7 @@ submit(object_type="project", operation="assign_to_entity", data=JSON.stringify(
 }))
 
 // Now add team member
-submit(object_type="project.team_member", operation="manage", data=JSON.stringify({
-    action: "add",
+submit(object_type="project.team_member", operation="create", data=JSON.stringify({
     global_project_id: project.global_project_id,
     legal_entity_id: 13,
     employee_id: 67
@@ -1469,23 +1444,23 @@ submit(object_type="project.team_member", operation="manage", data=JSON.stringif
 **Wrong:**
 ```javascript
 // Record time (status: draft)
-submit(object_type="project.time_entry", operation="manage", data=JSON.stringify({ action: "add", ... }))
+submit(object_type="project.time_entry", operation="create", data=JSON.stringify({... }))
 
 // Try to approve immediately (will fail!)
-submit(object_type="project.time_entry", operation="manage", data=JSON.stringify({ action: "approve", time_entry_id: 1234 }))
+submit(object_type="project.time_entry", operation="approve", data=JSON.stringify({time_entry_id: 1234 }))
 // ERROR: Cannot approve time entry in 'draft' status
 ```
 
 **Correct:**
 ```javascript
 // Record time
-submit(object_type="project.time_entry", operation="manage", data=JSON.stringify({ action: "add", ... }))
+submit(object_type="project.time_entry", operation="create", data=JSON.stringify({... }))
 
 // Submit first
-submit(object_type="project.time_entry", operation="manage", data=JSON.stringify({ action: "submit", time_entry_id: 1234 }))
+submit(object_type="project.time_entry", operation="submit", data=JSON.stringify({time_entry_id: 1234 }))
 
 // Now approve
-submit(object_type="project.time_entry", operation="manage", data=JSON.stringify({ action: "approve", time_entry_id: 1234 }))
+submit(object_type="project.time_entry", operation="approve", data=JSON.stringify({time_entry_id: 1234 }))
 ```
 
 ---
@@ -1522,7 +1497,7 @@ submit(object_type="project", operation="close", data=JSON.stringify({
 **Wrong:**
 ```javascript
 // $10K transaction, but allocations don't match
-submit(object_type="project.expense", operation="manage", data=JSON.stringify({
+submit(object_type="project.expense", operation="create", data=JSON.stringify({
     transaction_id: 456,  // $10,000 transaction
     allocation_amount: 7000.00  // Only allocated $7K!
 }))
@@ -1532,13 +1507,13 @@ submit(object_type="project.expense", operation="manage", data=JSON.stringify({
 **Correct:**
 ```javascript
 // Fully allocate the transaction
-submit(object_type="project.expense", operation="manage", data=JSON.stringify({
+submit(object_type="project.expense", operation="create", data=JSON.stringify({
     global_project_id: "PROJ-000001",
     transaction_id: 456,
     allocation_amount: 6000.00  // 60%
 }))
 
-submit(object_type="project.expense", operation="manage", data=JSON.stringify({
+submit(object_type="project.expense", operation="create", data=JSON.stringify({
     global_project_id: "PROJ-000002",
     transaction_id: 456,
     allocation_amount: 4000.00  // 40%

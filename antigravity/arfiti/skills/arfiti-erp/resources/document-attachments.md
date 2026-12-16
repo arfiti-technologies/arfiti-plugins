@@ -714,7 +714,7 @@ Before calling `submit(object_type="transaction", operation="post", data='{...}'
 
 ## Purchase evidence coverage
 
-A paid bill, generated preview PDF, attachment metadata row or uploaded-but-unsubmitted receipt does not by itself prove that original source evidence is present and accepted. Card Expenses derives one documentation obligation from the purchase, its source receipts and all linked bills. Finance review records the current purchase version and evidence fingerprint; new source/evidence changes invalidate stale decisions. Use `card_purchase.manage` to link an existing bill or submit a reasoned evidence decision. This changes documentation relationships, not ledger settlement.
+A paid bill, generated preview PDF, attachment metadata row or uploaded-but-unsubmitted receipt does not by itself prove that original source evidence is present and accepted. Card Expenses derives one documentation obligation from the purchase, its source receipts and all linked bills. Finance review records the current purchase version and evidence fingerprint; new source/evidence changes invalidate stale decisions. Use `card_purchase.link_existing_bill` to link an existing bill, or `card_purchase.accept_evidence`, `.waive`, `.mark_not_required` or `.request_evidence` to submit a reasoned evidence decision. This changes documentation relationships, not ledger settlement.
 
 ## Recover an existing document link
 

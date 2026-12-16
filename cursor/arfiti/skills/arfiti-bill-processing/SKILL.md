@@ -496,9 +496,8 @@ a second document for a purchase that already has a bill posts nothing.
    again for its current `version`, then
 
 ```
-submit(object_type="card_purchase", operation="manage", data=JSON.stringify({
-  "legal_entity_id": X, "purchase_id": P, "expected_version": <version>,
-  "action": "link_existing_bill", "bill_transaction_id": <bill id>,
+submit(object_type="card_purchase", operation="link_existing_bill", data=JSON.stringify({
+  "legal_entity_id": X, "purchase_id": P, "expected_version": <ting_bill", "bill_transaction_id": <bill id>,
   "reason": "Bill posted from the card receipt for charge C"
 }), idempotency_key="bill-<event>-link")
 ```

@@ -94,7 +94,7 @@ ad-hoc writes. Preserve provider evidence and review each other stale line separ
 
 ## Card purchase policy
 
-Use the backend purchase workspace and shared matching decision; do not implement a competing card matcher in conversation. Preserve provider rows and show net purchase spend. Reference conflicts and competing candidates require review. A paid/settled item can still lack documentation; attach missing source evidence to the existing bill. Evidence review, waiver and grouping use `card_purchase.manage` with current version, evidence fingerprint and reason. Never infer write-off authority from matching tolerance.
+Use the backend purchase workspace and shared matching decision; do not implement a competing card matcher in conversation. Preserve provider rows and show net purchase spend. Reference conflicts and competing candidates require review. A paid/settled item can still lack documentation; attach missing source evidence to the existing bill. Evidence review, waiver and grouping use `card_purchase.accept_evidence`, `.waive`, `.mark_not_required` or `.request_evidence` with current version, evidence fingerprint and reason. Never infer write-off authority from matching tolerance.
 
 Receipt follow-up belongs to the purchase obligation, with one owner and deduplicated reminder stages. Automation and delivery are report-only until the entity rollout settings are explicitly enabled. Statement coverage and opening/movement/closing balance controls must pass independently of agent match counts. August deletion/replay requires its own reviewed manifest and explicit authorization through transaction.delete; implementation permission does not authorize it.
 
@@ -486,8 +486,8 @@ A refund/reversal/chargeback leg is held out of every payment/invoice pass (mone
 
 ```python
 # 1. Link the verified bill
-await submit(object_type="card_purchase", operation="manage", data=json.dumps({"legal_entity_id": 40,
-    "purchase_id": 501, "expected_version": 3, "action": "link_existing_bill",
+await submit(object_type="card_purchase", operation="link_existing_bill", data=json.dumps({"legal_entity_id": 40,
+    "purchase_id": 501, "expected_v_bill",
     "bill_transaction_id": 9001, "reason": "Confirmed against vendor statement"}))
 
 # 2. Apply the payment -- scope MUST be "ap" (bank/card are refused here)

@@ -35,10 +35,10 @@ Never compare a EUR source amount numerically to a USD invoice amount.
 
 Use the existing evidence agent to read the bill and the card-payment source
 receipt. Equal amounts, merchant names and nearby dates are not relationship
-proof. For a concrete proposed pair, submit `card_purchase.manage` with
-`action: "request_settlement_review"`, `legal_entity_id`, `purchase_id`,
-`expected_version`, `bill_transaction_id`, `relationship_reference`,
-`attachment_ids` and `reason`. Attachments must be stored, hashed and belong to
+proof. For a concrete proposed pair, submit
+`card_purchase.request_settlement_review` with `legal_entity_id`,
+`purchase_id`, `expected_version`, `bill_transaction_id`,
+`relationship_reference`, `attachment_ids` and `reason`. Attachments must be stored, hashed and belong to
 the same entity. The resulting task snapshots both documents and the purchase.
 
 The reconciliation owner processes the typed approve/hold/decline response.

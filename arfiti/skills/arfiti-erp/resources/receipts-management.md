@@ -15,7 +15,7 @@ A completed agent run is not proof of posting or settlement; inspect the documen
 
 ## Card purchase policy
 
-Use the backend purchase workspace and shared matching decision; do not implement a competing card matcher in conversation. Preserve provider rows and show net purchase spend. Reference conflicts and competing candidates require review. A paid/settled item can still lack documentation; attach missing source evidence to the existing bill. Evidence review, waiver and grouping use `card_purchase.manage` with current version, evidence fingerprint and reason. Never infer write-off authority from matching tolerance.
+Use the backend purchase workspace and shared matching decision; do not implement a competing card matcher in conversation. Preserve provider rows and show net purchase spend. Reference conflicts and competing candidates require review. A paid/settled item can still lack documentation; attach missing source evidence to the existing bill. Evidence review, waiver and grouping use `card_purchase.accept_evidence`, `.waive`, `.mark_not_required` or `.request_evidence` with current version, evidence fingerprint and reason. Never infer write-off authority from matching tolerance.
 
 Receipt follow-up belongs to the purchase obligation, with one owner and deduplicated reminder stages. Where the organisation's `receipts_collector_agent` row runs the managed receipt-collection agent (AR-1676; a new organisation's does once its managed agents are set up), chasing is one review task per waiting item to the employee (a purchase `missing` or `draft`, a `rejected` receipt, a report line with none, from any month), with reminders and escalation only as the organisation's rules for `receipts_collector_agent` say; elsewhere the receipts automation chases. A person asking for a receipt from chat can raise the same task (`agent_request.create`, subject `card_transaction`) instead of starting the agent. Automation and delivery are report-only until the entity rollout settings are explicitly enabled. Statement coverage and opening/movement/closing balance controls must pass independently of agent match counts. August deletion/replay requires its own reviewed manifest and explicit authorization through transaction.delete; implementation permission does not authorize it.
 
@@ -58,7 +58,7 @@ from the card posting's provisional account to the bill's account.
 refund or capture legs of it) has at most one active AP invoice. A second
 document for a purchase that already has its bill is evidence, not a second
 bill: the bill agent posts nothing for it. The server refuses
-`card_purchase.manage` `link_existing_bill` for a second active AP invoice
+`card_purchase.link_existing_bill` for a second active AP invoice
 with a message starting "The purchase already has bill"; a credit note, the
 same bill linked again, and a reversed bill are not a second bill. One card
 charge can pay two invoices: a finance person who has checked that links the
@@ -81,7 +81,7 @@ card transaction. When a bill for the purchase arrived another way and is not
 linked yet, it links that bill. Otherwise it posts the receipt as an
 `AP_INVOICE` (reference: the printed number, else `CARD-<charge id>`; due on
 the invoice date), attaches the document, and links the bill to the purchase
-with `card_purchase.manage` `link_existing_bill`. Settlement is
+with `card_purchase.link_existing_bill`. Settlement is
 reconciliation's, never the bill agent's.
 
 **What a link does.** Inside the link's database transaction: each of the
@@ -108,7 +108,7 @@ agent.
 **An external agent** reaches the same outcome with `attach_receipt` and
 `submit_receipt` (or the page), or, working the document itself:
 `read_attachment`, `submit(object_type="transaction", operation="post")` for
-the `AP_INVOICE`, `submit(object_type="card_purchase", operation="manage")`
+the `AP_INVOICE`, `submit(object_type="card_purchase", operation="link_existing_bill")`
 with `link_existing_bill`, and `submit(object_type="reconciliation",
 operation="match")` with `purchase_id`. The one-bill refusal applies to it
 exactly as to our agents.
@@ -652,6 +652,6 @@ A saved agent revision stays as it is until a newer compatible release is activa
 
 ## Card receipt posting and dimension recovery
 
-Documentation acceptance, source GL posting and AP settlement are independent. If a receipt has already produced a bill but the card charge is unposted, process the existing source through the Bank agent in card mode, scoped by `legal_entity_id` and `card_transaction_ids`. Verify `posted_transaction_id`; then link the existing bill through `card_purchase.manage` and settle through `reconciliation.match` with scope `ap` and the current purchase version. Do not create another bill or manually adjust expense accounts to bypass this sequence.
+Documentation acceptance, source GL posting and AP settlement are independent. If a receipt has already produced a bill but the card charge is unposted, process the existing source through the Bank agent in card mode, scoped by `legal_entity_id` and `card_transaction_ids`. Verify `posted_transaction_id`; then link the existing bill through `card_purchase.link_existing_bill` and settle through `reconciliation.match` with scope `ap` and the current purchase version. Do not create another bill or manually adjust expense accounts to bypass this sequence.
 
 Cardholder defaults are used only when the transaction workflow enables `employee` as a dimension default source. A receipt uses its exact stored attachment-to-card link within the same entity; the cardholder is resolved for the posting date. Ambiguous links/history refuse processing. Explicit dimension values take precedence; reviewed Bill dimensions remain frozen. Business-purpose text is not a structured dimension assignment, and an employee's defaults do not automatically supply a project or override a product. Configure required dimensions and review missing values instead of assuming successful posting proves complete classification.
