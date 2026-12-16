@@ -365,6 +365,10 @@ manage_agents(action="update_pipeline_patch", agent_type="...",
 # the bare dry-run sentinel yields zero documents for intake-style agents:
 manage_agents(action="dry_run_pipeline", agent_type="...",
               sample_payload='{"event_type": "...", ...}')   # effects stubbed
+# Owner or admin only (their key acts with that membership whatever its scope); an agent may dry-run only its own pipeline. Reserved
+# system keys (source, storage_url, _*, ...) are dropped and listed in
+# removed_payload_keys; event_type is kept. Limited to some entities? Pass
+# legal_entity_id with one of yours; the sample may name no other entity.
 ```
 
 ### Schedules

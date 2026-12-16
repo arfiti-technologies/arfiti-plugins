@@ -1218,7 +1218,7 @@ Execution read checks also include stored workflow object links: a transaction o
 
 Definition payload requirements, related-entity and lane rules, submitter-review settings, step creation/editing/deletion/reordering, lane skips, entity overrides and activation changes require owner or admin membership. Organization access checks still apply; task-review and decision permissions are unchanged. Deleting a step referenced by an instance refuses rather than deleting pending tasks or history.
 
-`get_workflow(action="get", definition_id=...)` returns the current organization's configuration and content revision under live owner/admin authority. Snapshots cover definitions, steps, conditions, overrides, automations, escalations, required fields, dimensions and notifications, including lane and velocity rules. `manage_workflow(action="update")` requires `expected_revision` from `get` and a `changes` object. It atomically replaces an active definition, returns the new definition ID/revision, and leaves existing instances linked to their original definition. Inactive or stale sources refuse.
+`get_workflow(action="get", definition_id=...)` returns the current organization's configuration and content revision under live owner/admin authority. Changing a configuration with `manage_workflow` needs that owner/admin signed in as themselves: an agent's credential is refused (`permission_denied`, no effect; an owner's or admin's API key acts with their membership whatever its read/write scope, so revoke the key to take this away), and an owner or admin limited to some legal entities may only change entity overrides for their own entities through `update` or `draft`, and `publish` a draft that differs from the live version only in those (an override can loosen approval for that entity below the organisation's rule), and the audit record names the API key that made the change. Snapshots cover definitions, steps, conditions, overrides, automations, escalations, required fields, dimensions and notifications, including lane and velocity rules. `manage_workflow(action="update")` requires `expected_revision` from `get` and a `changes` object. It atomically replaces an active definition, returns the new definition ID/revision, and leaves existing instances linked to their original definition. Inactive or stale sources refuse.
 
 The draft action creates an inactive version, preserves the source and existing instance links, and writes an attributed audit record in the same transaction. An audit failure rolls back the entire draft. Omitted settings remain unchanged. A complete desired step list can reuse source steps, add/reorder steps or omit them from the new version; conditions can be replaced per step. Content revisions detect stale edits. Transaction locks serialize version allocation and prevent child edits while a draft is copied.
 
@@ -1456,7 +1456,10 @@ accepts `changes.entity_overrides`, the complete desired list of
 `{legal_entity_id, override_type, override_config}` records. Omit the list to
 preserve it; `[]` explicitly removes overrides from the successor only. Entity
 and type pairs must be unique. Target entities must be active in the organization
-and within the administrator's entity access. Explicit user/employee approvers
+and within the administrator's entity access: an administrator limited to some
+entities may change only those entities' overrides, sending every other entity's
+overrides back unchanged, and nothing else about the rule; they may publish a
+draft only when it differs from the live version in nothing but those overrides. Explicit user/employee approvers
 must be active human members with access to that entity; referenced roles and
 dimension types must exist.
 
@@ -1937,6 +1940,16 @@ and the result say so (`api_key_created: false`) and never carry one. Until
 text in the tool result; keys issued then still work until they expire or are
 revoked.
 
+Who may create (AR-1796): an agent never creates an organisation or a client
+organisation, whatever key it uses or whoever owns it (`permission_denied`,
+`reason_code: "agent_cannot_take_action"`, `effect_outcome: "no_effect"`). An API
+key needs write authority for `create`; a person signed in creates an
+organisation of their own whatever their role in the current one.
+`create_client` also needs write and a live owner or admin of a partner who
+reaches every legal entity of the partner: a membership or key limited to some
+entities is refused (`reason_code: "entity_limited_caller"`; Andrew, 16
+December 2026), since a client organisation is an organisation-wide power.
+
 How to reach the new organisation:
 
 - **Signed in (OAuth):** switch to it with
@@ -1951,6 +1964,11 @@ How to reach the new organisation:
   dashboard is preferred. `submit(object_type="api_key", operation="create", data=...)`
   stays blocked until onboarding completes. An agent can do neither: both are
   refused `permission_denied` with `reason_code: "agent_cannot_issue_credentials"`, `refused: true`, `effect_outcome: "no_effect"`.
+  The issuer needs a current membership in the client as well as owner or
+  admin membership in the partner, and the key carries no more than the issuer
+  holds in the client: read/write/delete only with write authority there (else
+  read only), limited to the client entities they reach. The answer states the
+  key's `permissions` and `entity_ids` (AR-1795).
 
 A key is a credential: never read out or pasted into a chat. An unused key can
 be revoked at any time, including before onboarding completes:
