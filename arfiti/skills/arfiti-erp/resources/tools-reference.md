@@ -400,6 +400,7 @@ Write actions (`manage_submissions`): `comment`, `decide`, `edit_payload`, `prep
 > - Entity-scoped users cannot set `legal_entity_id` (or any entry of `legal_entity_ids`) outside their entity scope — fails with `entity_access_denied`.
 > - Once a workflow has **any** recorded approval, edits to protected fields are rejected: `legal_entity_id`, `vendor_id`, `customer_id`, `employee_id`, `iban`, `account_number`, `bank_account_id`, `vendor_bank_account_id`, `payee`, `payee_name`, `lines`, plus lane-relevant amount fields. Reject the workflow and resubmit instead of trying to edit around this.
 > - Object types with no registered payload validator return a clean "payload editing is not supported for this type" error — reject and resubmit.
+> - A pending delete of an attachment, bank statement or card transaction, a card transaction submit and a card statement line match or unmatch are refused the same way: reject and resubmit.
 > - Edited payloads are serialized the same way `submit()` serializes them: `model_dump_json(exclude_none=True)` — Decimal values persist as JSON strings, and explicit `null`s are stripped rather than written.
 
 **Approval workflow pattern:**
