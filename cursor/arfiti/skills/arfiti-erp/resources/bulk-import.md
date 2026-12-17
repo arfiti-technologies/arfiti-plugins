@@ -106,6 +106,8 @@ submit(object_type="transaction", operation="import", data=JSON.stringify({
 
 Optionally include a sample record in `records` to validate it against the full pipeline before submitting the batch.
 
+The fields come from your own organization's active `transaction.post` workflow definition (the oldest active one), never another organization's or the template's. With several conditional definitions, the import checks each record against the one it matches, which can require more. If your organization has no active `transaction.post` definition, preflight is refused (`reason_code: workflow_definition_missing`, `effect_outcome: no_effect`). The import is refused too: an administrator restores the definition first.
+
 ---
 
 ## Performance Expectations
