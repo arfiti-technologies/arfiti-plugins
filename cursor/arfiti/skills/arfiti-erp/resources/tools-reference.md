@@ -536,9 +536,9 @@ manage_onboarding(action, legal_entity_id?, task_key?, new_status?, support_type
 
 Read actions (`get_onboarding`): `check_status`, `get_checklist`, `get_support`, `verify_team_member`
 
-Write actions (`manage_onboarding`): `add_entity`, `confirm_choices`, `get_summary`, `initialize_entity`, `reset`, `run_wave`, `start`, `update_task`
+Write actions (`manage_onboarding`): `add_entity`, `confirm_choices`, `get_summary`, `reset`, `run_wave`, `start`, `update_task`
 
-`get_summary` is a write action: when every task is done it finalizes onboarding. Its authority rule is unchanged. There is no skill package to download: this guide is the `arfiti` plugin, installed from the marketplace `arfiti-technologies/arfiti-plugins`.
+`get_summary` changes nothing (since AR-1449 `run_wave` records completion); it stays on `manage_onboarding` for compatibility, with the same authority rule. `initialize_entity` was removed (AR-1799). Each task `run_wave` and `add_entity` run is the governed `onboarding_task.run`, and `reset` is `onboarding.reset`: the organisation's approval rules may hold them. There is no skill package to download: this guide is the `arfiti` plugin, installed from the marketplace `arfiti-technologies/arfiti-plugins`.
 
 ```javascript
 manage_onboarding(action="start", country_code="US", accounting_standard="us_gaap_standard",

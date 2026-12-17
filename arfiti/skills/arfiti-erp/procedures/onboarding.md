@@ -24,8 +24,12 @@ membership; a Controller, Viewer, role named Admin, stale owner token, or
 perform these user administration operations.
 
 This applies to `manage_onboarding` actions `start`, `confirm_choices`, `run_wave`,
-`update_task`, `reset`, `add_entity`, and `initialize_entity`, plus template
-repair and `legal_entity.create` / `legal_entity.rerun_onboarding_task` workflows.
+`update_task`, `reset` and `add_entity`, plus template repair and the
+`legal_entity.create`, `legal_entity.rerun_onboarding_task`, `onboarding_task.run`
+and `onboarding.reset` workflows. Each set-up task a wave or `add_entity` runs is
+its own `onboarding_task.run` workflow, and a reset is `onboarding.reset`: the
+organisation's approval rules may hold either, and the answer then says the task is
+`awaiting_approval` with its `workflow_id`.
 They can seed shared accounting configuration, workflow/agent definitions and
 credentials, so entity-limited administrators must ask an unrestricted owner or
 admin to perform them. Ordinary entity-scoped accounting workflows are unchanged.
@@ -52,7 +56,7 @@ legitimate setup failure, inspect the checklist and retry only the failed task.
 
 1. **ALWAYS use `manage_onboarding(action="start")`, then the person's confirmation (`confirm_choices`), then `manage_onboarding(action="run_wave")`** for first-time setup
 2. **Do not create the first entity manually.** The legal entity is created automatically by the first onboarding wave (`create_organization` task).
-3. **NEVER call `manage_onboarding(action="initialize_entity")` before `start`** — `initialize_entity` requires an existing `legal_entity_id` and will fail with a fiscal_periods FK error if the entity doesn't exist yet.
+3. **There is no `initialize_entity` action** (retired in AR-1799: it seeded with its own SQL, outside the submit gateway). For the first entity use `start`, `confirm_choices` and `run_wave`; for another entity use `add_entity`; to re-run one set-up task submit `legal_entity.rerun_onboarding_task`.
 4. **NEVER use `manage_onboarding(action="add_entity")`** for the first entity — that action is ONLY for adding a 2nd+ entity to an already-onboarded organization
 5. **Run waves while runnable tasks remain.** Completion requires every task to be completed or explicitly skipped. Failed tasks remain open: inspect the error, resolve it, use `update_task` to reset that task to `pending`, then retry; never reset populated company data to recover a failed task. Once every required task is done the answer says `posting_allowed: true`, even while optional tasks (agents, payroll, customer/vendor/employee/asset imports, expense rates, asset or item categories) are pending or failed. When optional tasks failed: tell the user plainly that set-up is not complete, name each failed step, and say posting works meanwhile; never call set-up done while a step is failed. A failed opening-balance import keeps posting blocked; before retrying it, check the ledger and the approval queue for an opening entry (its `retry_warning` says so), or the opening balances are booked twice.
 6. The wave runner creates the legal entity, the chart of accounts and posting profiles (from a template chart only), tax codes, number series, agents, payroll and dimension setup. It installs no plugins and cannot see which ones a client has: the person installs them (Step 6).
@@ -293,9 +297,9 @@ If a legal entity exists but the checklist was never initialized, call `start` w
 
 The current code registers a legal_entity.create executor. This error can indicate an older deployment or a missing workflow/executor configuration; inspect the deployed schema and setup status before retrying. For first-time assistant-led setup, use start and run_wave as described above. The Admin wizard has its own entity-create/setup flow. Do not create a duplicate entity or bypass authority to recover this error.
 
-### "fiscal_periods_legal_entity_id_fkey" FK error from initialize_entity
+### `add_entity` answers with `not_set_up` and `retry`
 
-You called `initialize_entity` before the legal entity was created. Do NOT call `initialize_entity` before `start`. Use `start` to initialize the checklist, then `run_wave` to execute runnable tasks. Inspect the existing entity and task state before retrying.
+The entity was created and the listed set-up steps were not: each failed step was rolled back on its own, the steps before and after it stand. Fix the cause the `errors` name, then run each step with the exact call in `retry` (`submit(object_type="onboarding_task", operation="run", data={"task_key": ..., "legal_entity_id": ...})`). Do not call `add_entity` again: the entity code is taken. Steps listed in `awaiting_approval` wait for an approver and need no retry.
 
 ---
 
