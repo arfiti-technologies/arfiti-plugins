@@ -327,6 +327,9 @@ or effect adapters, unsupported stages refused. It is distinct from legacy
 
 Use `list_revisions`, `save_agent_revision` with `expected_revision_id`, and
 `activate_revision` with `expected_active_revision_id`. A saved draft is not live.
+Activation goes through `submit()` as `agent_definition.activate_revision`; when the
+organisation's rules hold it, the answer is `status: "pending"` and the old revision
+stays active until approved.
 Rollback means activating a valid earlier revision, never a raw mode-field update.
 Use full drafts after version capture; `update_pipeline_patch` cannot mutate a
 revision-owned definition. `create_pipeline` remains a validated compatibility adapter.
@@ -1217,6 +1220,8 @@ get_agents(action="list_templates")
 
 # Seed from template
 manage_agents(action="seed_definitions", agent_types=["bills_collector_agent"], confirmed=True)
+# without confirmed=True it only previews what would be created; with it, it submits
+# agent_definition.seed (the organisation's rules may hold it)
 # A type a managed agent runs (for example bill_processor) is created switched
 # off, marked config.runtime = "managed". A type that is no longer seeded
 # (stripe_transaction_processor) comes back under "not_seeded"; nothing is created.

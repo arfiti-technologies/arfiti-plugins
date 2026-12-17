@@ -494,6 +494,8 @@ Read actions (`get_workflow`): `get`
 
 Write actions (`manage_workflow`): `activate`, `bulk_submitter_review`, `create`, `deactivate`, `discard`, `draft`, `publish`, `update`
 
+`update`, `publish`, `activate`, `deactivate` and `bulk_submitter_review` submit `workflow_definition.*` through the gateway: the organisation's rules may hold them (`status: "pending"`). `create`, `draft` and `discard` change only drafts and run directly.
+
 ### get_imports() / manage_imports()
 
 ```javascript
@@ -573,6 +575,8 @@ Read actions (`get_organization`): `get_clients`, `get_info`, `get_rate_limit`, 
 
 Write actions (`manage_organization`): `create`, `create_client`, `create_client_key`, `remove_role`, `repair_template_data`, `switch`, `update`
 
+`repair_template_data` submits `organization.repair_template_data` through the gateway; it runs even where the organisation lacks a definition for it.
+
 > **`action="update"` (rename) is current-org-only for non-wildcard callers**: it renames the session's **current** organization and requires `admin:write` — it cannot target another org by passing a different `organization_id`. To rename a different org, select it with `switch` and verify `get_info` reports it first; pinned connections can retain their scope. Wildcard (owner/admin) callers still must be members of the target org. An unknown/foreign org ID returns "Organization {id} not found".
 
 > **`action="create"` requires `confirmed=true`**: the first call without it writes nothing and returns `{"requires_confirmation": true, "preview": {...}}` — show the preview to the user, then re-call with `confirmed=true` to actually create the org.
@@ -624,6 +628,8 @@ manage_agents(action, agent_type?, memory_key?, memory_value?, memory_type?,
 Read actions (`get_agents`): `get_bill_context`, `get_event_stats`, `get_pipeline`, `get_running_summary`, `list_blocks`, `list_callout_endpoints`, `list_capabilities`, `list_deliverables`, `list_recent_runs`, `list_releases`, `list_resolution_contracts`, `list_revisions`, `list_templates`, `load_financial_context`, `preview_agent_draft`, `preview_upgrade`, `recall_memories`
 
 Write actions (`manage_agents`): `activate_revision`, `create_agent`, `create_pipeline`, `deactivate_callout_endpoint`, `delete_memory`, `dry_run_pipeline`, `regenerate_keys`, `register_callout_endpoint`, `save_agent_revision`, `save_upgrade`, `seed_definitions`, `store_memory`, `update_pipeline_patch`
+
+`activate_revision` (and `create_pipeline` with `activate=true`) submits `agent_definition.activate_revision`; `seed_definitions` previews without `confirmed=true` and submits `agent_definition.seed` with it. The organisation's rules may hold either.
 
 > **`store_memory` / `delete_memory` require write permission.** Read-only callers get `{"error": "write permission required to modify agent memory"}` — `recall_memories` and the other read actions are unaffected. Agent-initiated calls are unaffected (agents run with their own permissioned context).
 
