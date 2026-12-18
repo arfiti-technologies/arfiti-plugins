@@ -61,10 +61,10 @@ Company bank accounts are operating accounts owned by the legal entity, used for
 - `bank_country` (varchar(2), NULL) - ISO 2-letter country code (e.g., "US", "GB")
 - `account_holder_name` (varchar(255), NULL) - Name on account
 
-**Account Numbers (Encrypted):**
-- `account_number` (varchar(100), NULL) - Bank account number (encrypted)
-- `routing_number` (varchar(20), NULL) - ACH routing number (9 digits for US) (encrypted)
-- `iban` (varchar(34), NULL) - International Bank Account Number (encrypted)
+**Account Numbers (stored as given, not encrypted):**
+- `account_number` (varchar(100), NULL) - Bank account number
+- `routing_number` (varchar(20), NULL) - ACH routing number (9 digits for US)
+- `iban` (varchar(34), NULL) - International Bank Account Number
 - `swift_code` (varchar(20), NULL) - SWIFT/BIC code for international wire transfers
 
 **Account Classification:**
@@ -433,9 +433,9 @@ submit(object_type="bank_account", operation="create", data=JSON.stringify({
 | `bank_name` | string | Bank name, max 255 chars |
 | `bank_country` | string | ISO 2-letter country code (e.g., "US") |
 | `account_holder_name` | string | Name on account, max 255 chars |
-| `account_number` | string | Account number (encrypted), max 100 chars |
-| `routing_number` | string | ACH routing number (encrypted), max 20 chars |
-| `iban` | string | International account number (encrypted), max 34 chars |
+| `account_number` | string | Account number, max 100 chars |
+| `routing_number` | string | ACH routing number, max 20 chars |
+| `iban` | string | International account number, max 34 chars |
 | `swift_code` | string | SWIFT/BIC code, max 20 chars |
 | `currency` | string | ISO currency code (default: "USD") |
 | `account_type` | string | checking, savings, credit_card, line_of_credit, investment, other |
