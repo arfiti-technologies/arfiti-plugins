@@ -21,7 +21,7 @@
     "financial-reports"
   ],
   "displayName": "Arfiti",
-  "version": "1.1.11",
+  "version": "1.1.12",
   "logo": "assets/icon.png",
   "suggestedPrompts": [
     "Which Arfiti company am I connected to?",

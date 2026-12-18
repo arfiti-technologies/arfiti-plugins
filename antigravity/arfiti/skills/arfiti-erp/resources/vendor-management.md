@@ -201,6 +201,8 @@ Secure storage for vendor payment account details.
 - `verification_method` (string, max 50) - How account was verified
 - `verified_at` (timestamp) - When verification completed
 - `verified_by` (integer, FK) - User who verified
+- A change to the account's **payee details** (account number, IBAN, routing number, sort code, BSB, SWIFT, BIC, holder name) through `vendor.update` or `vendor_bank_account.update` returns it to `unverified` and clears the three fields above, in the same write (AR-1822). A nickname, default flag or limit change keeps verification. The answer's `bank_accounts.verification_reset` lists the accounts that were verified before; tell the person the account needs verifying again (`vendor_bank_account.verify`) once the new details are confirmed.
+- An `update` or `delete` entry reaches only an account of this vendor, in the entity the entry names and in one the caller may act for; anything else is refused and nothing in the request is written. Every bank-account change is in the vendor's history: `query("master_activity", filters={"owner_type": "vendor", "owner_id": <id>, "source_table": "vendor_bank_accounts"})`, `record_id` = the account, numbers shown as `"[masked]"`.
 
 **Payment Limits:**
 - `daily_limit` (decimal 15,2) - Maximum daily payment amount
@@ -665,12 +667,16 @@ You can update any of the following fields on an existing bank account:
 - `iban` - International Bank Account Number
 - `swift_code` - SWIFT/BIC code
 - `bic_code` - Bank Identifier Code
+- `sort_code` - UK sort code
+- `bsb_number` - Australian BSB
 - `account_holder_name` - Legal name on account
 - `account_holder_address` - Account holder's address
 - `account_holder_country` - Account holder's country
 - `usage_type` - ap_invoice, expense_reimbursement, etc.
 - `is_active` - Whether account is active
 - `is_default` - Default for payment method/currency
+
+A new value for a payee detail (account number, IBAN, routing number, sort code, BSB, SWIFT, BIC, holder name) returns the account to `unverified` (AR-1822). `id` must be an account of `vendor_id`; `legal_entity_id`, when sent, must be the account's own entity.
 
 #### Delete Bank Account
 

@@ -319,6 +319,25 @@ batch for sending, so a revocation cannot slip in between. A hand upload
 moved; generating the payment file for a hand upload does not recheck the
 approver either.
 
+**A batch pays the bank details it was approved for (AR-1822).** Submitting a
+batch records, on each line, a fingerprint of the payee's bank details. If they
+change while the batch waits, approval is refused: reject the batch and submit it
+again. If they change after approval (new IBAN, account number, routing code, SWIFT/BIC, holder
+name, currency or country), the bank transmission is refused for the whole batch
+and nothing is sent. Lines approved before this check existed are refused the
+same way. The refusal names the lines. To recover, cancel the batch and propose
+the payments again, so a person approves the current details.
+
+When you build a payment file from `get_entity("payment_batch")`, each line of an
+approved batch carries `payee_details_check`:
+- `matches_approval`: the line can go in the file;
+- `changed_since_approval` or `not_recorded_at_approval`: leave the line out,
+  tell the user why, and suggest cancelling and proposing the batch again.
+
+A recorded hand upload is never refused for this, because the money already
+moved. It names the lines whose details differed, so the user can check with
+the bank which account was paid before settling them; nothing holds them back.
+
 Transmission is **not available through the MCP connector**, and neither is
 approving or editing a transmission that is waiting in an approval lane. After a batch is
 approved, the user transmits it from the admin dashboard (Runs →
@@ -380,7 +399,7 @@ reservation and investigate.
 
 When the source bank account has no payment connector, the payment file is generated (by the assistant, a payout plugin, or any other tool) and uploaded to the bank by hand:
 
-1. **Generate payment file**: User asks the assistant to generate a SEPA pain.001 XML or CSV for the batch. **The file holds only the lines whose status is `pending` or `approved`** — the lines transmit sends. Leave out `excluded` (held), `incomplete` and `cancelled` lines, and set `NbOfTxs` / `CtrlSum` (or the CSV's count and sum) from those lines. `get_entity("payment_batch", id)` already lists the other lines apart (`related.incomplete_lines`, `related.held_lines`, `related.cancelled_lines`), so `related.lines` holds exactly the lines for the file and its sum equals the header's `total_amount` / `line_count`. A held line's bill can be proposed again on a later batch, so paying it from this file pays it twice.
+1. **Generate payment file**: User asks the assistant to generate a SEPA pain.001 XML or CSV for the batch. **The file holds only the lines whose status is `pending` or `approved` and whose `payee_details_check` is `matches_approval`** — the lines transmit sends. Leave out `excluded` (held), `incomplete` and `cancelled` lines, and set `NbOfTxs` / `CtrlSum` (or the CSV's count and sum) from those lines. `get_entity("payment_batch", id)` already lists the other lines apart (`related.incomplete_lines`, `related.held_lines`, `related.cancelled_lines`), so `related.lines` holds exactly the lines for the file and its sum equals the header's `total_amount` / `line_count`. A held line's bill can be proposed again on a later batch, so paying it from this file pays it twice.
 2. **Download and upload**: User downloads the file and uploads it to their bank portal
 3. **Mark as transmitted**: After uploading the file, the user records the transmission in the admin dashboard with the file route (`route: "file"`). That records the transmission and never contacts a provider, even when the source account is linked to one. A plain transmit on an account with no connector is refused, not recorded.
 

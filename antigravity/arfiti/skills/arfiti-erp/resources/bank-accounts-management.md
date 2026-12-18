@@ -18,7 +18,7 @@
 | `bank_account` | `delete` | Deactivate account | Close account at bank, stop using account |
 | `bank_account` | `verify` | Verify account status | Mark account as verified after validation |
 | [`vendor_bank_account`](#vendor-bank-accounts) | `create` | Add vendor payment account | Set up vendor for ACH/wire payments |
-| `vendor_bank_account` | `update` | Update vendor account | Change nickname, default flag, status |
+| `vendor_bank_account` | `update` | Update vendor account | Change nickname, default flag, status, holder name (numbers are refused: change them with `vendor.update`, which resets verification) |
 | `vendor_bank_account` | `delete` | Deactivate vendor account | Vendor changed banks, close account |
 | `vendor_bank_account` | `verify` | Verify vendor account | Mark verified after micro-deposits, bank letter |
 | [`employee_bank_account`](#employee-bank-accounts) | `create` | Add employee bank account | Set up direct deposit, reimbursements |
