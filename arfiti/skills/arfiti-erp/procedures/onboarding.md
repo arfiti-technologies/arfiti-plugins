@@ -275,6 +275,10 @@ submit(object_type="legal_entity", operation="update",
 
 If you get this error from `add_entity`, it means the org hasn't been set up yet. Use this procedure (Steps 1-5) instead.
 
+### "onboarding_already_completed" from `start`
+
+The organisation's set-up is finished, and `start` would reopen it, so it was refused and nothing changed. Do not reset to get past it. For another company entity use `add_entity` (see Adding a Second Entity); to change a choice already set up, use its operation (a tax registration, `legal_entity.update`); to run one set-up step again, `legal_entity.rerun_onboarding_task`. `reset` followed by `start` is only for a person who has decided to start over.
+
 ### Waves stuck at less than 100%
 
 Check which tasks are blocked:
@@ -291,7 +295,7 @@ A country without shipped onboarding data leaves its tax, payroll and expense-ra
 
 ### User already created entity via admin dashboard
 
-If a legal entity exists but the checklist was never initialized, call `start` with `legal_entity_id=<existing_id>` and the wave runner will detect existing data and skip tasks that are already done.
+If a legal entity exists but the checklist was never initialized and the organisation is still being set up, call `start` with `legal_entity_id=<existing_id>` and the wave runner will detect existing data and skip tasks that are already done. If the dashboard wizard finished the set-up (the organisation is complete), `start` is refused with `onboarding_already_completed`: use `add_entity` for another entity and `legal_entity.rerun_onboarding_task` for one missing step instead.
 
 ### "No executor registered for 'legal_entity.create'"
 
