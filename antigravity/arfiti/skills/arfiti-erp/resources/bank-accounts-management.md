@@ -90,7 +90,7 @@ Company bank accounts are operating accounts owned by the legal entity, used for
 **Verification:**
 - `verification_status` (varchar(50), default: "unverified") - Verification status
   - Valid values: unverified, pending, verified, failed
-- `verified_at` (timestamp with time zone, NULL) - When account was verified
+- `verified_at` (timestamp with time zone, NULL) - When the account was verified; cleared when its status leaves `verified`
 
 **Payment Methods:**
 - `supported_payment_methods` (text[], NULL) - Payment methods this account can originate (e.g., `["ach", "wire"]`). Used by the payment proposal agent to match source bank accounts to vendor payment requirements when `preferred_source_bank_account_id` is not set on the vendor bank account. Common values: `ach`, `wire`, `sepa`, `swift`, `check`.
@@ -173,7 +173,7 @@ Vendor bank accounts store payment instructions for paying vendors via ACH, wire
 - `verification_status` (varchar(50), default: "unverified") - Verification status
   - Valid values: unverified, pending, verified, failed, expired
 - `verification_method` (varchar(50), NULL) - How verified (e.g., "micro_deposits", "bank_letter", "plaid")
-- `verified_at` (timestamp with time zone, NULL) - When verified
+- `verified_at` (timestamp with time zone, NULL) - When verified; cleared (with `verified_by`) when the status leaves `verified`
 - `verified_by` (integer, FK to users, NULL) - User who verified
 
 **Transaction Limits:**
@@ -254,7 +254,7 @@ Employee bank accounts are used for payroll direct deposit, expense reimbursemen
 - `verification_status` (varchar(50), default: "unverified") - Verification status
   - Valid values: unverified, pending, verified, failed
 - `verification_method` (varchar(50), NULL) - How verified (e.g., "micro_deposits", "plaid", "voided_check")
-- `verified_at` (timestamp with time zone, NULL) - When verified
+- `verified_at` (timestamp with time zone, NULL) - When verified; cleared (with `verified_by`) when the status leaves `verified`
 - `verified_by` (integer, FK to users, NULL) - User who verified
 
 **Prenote (ACH Pre-notification):**

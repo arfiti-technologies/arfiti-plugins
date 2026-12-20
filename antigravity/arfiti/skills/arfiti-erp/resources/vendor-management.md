@@ -199,7 +199,7 @@ Secure storage for vendor payment account details.
 - `verification_status` (enum, default: unverified) - Account verification state
   - Options: `unverified`, `pending`, `verified`, `failed`, `expired`
 - `verification_method` (string, max 50) - How account was verified
-- `verified_at` (timestamp) - When verification completed
+- `verified_at` (timestamp) - When verification completed; cleared (with `verified_by`) when the status leaves `verified`
 - `verified_by` (integer, FK) - User who verified
 - A change to the account's **payee details** (account number, IBAN, routing number, sort code, BSB, SWIFT, BIC, holder name) through `vendor.update` or `vendor_bank_account.update` returns it to `unverified` and clears the three fields above, in the same write (AR-1822). A nickname, default flag or limit change keeps verification. The answer's `bank_accounts.verification_reset` lists the accounts that were verified before; tell the person the account needs verifying again (`vendor_bank_account.verify`) once the new details are confirmed.
 - An `update` or `delete` entry reaches only an account of this vendor, in the entity the entry names and in one the caller may act for; anything else is refused and nothing in the request is written. Every bank-account change is in the vendor's history: `query("master_activity", filters={"owner_type": "vendor", "owner_id": <id>, "source_table": "vendor_bank_accounts"})`, `record_id` = the account, numbers shown as `"[masked]"`.

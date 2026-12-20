@@ -207,7 +207,7 @@ Secure storage for employee payment account details (payroll, reimbursements).
 - `verification_status` (enum, default: unverified) - Account verification state
   - Options: `unverified`, `pending`, `verified`, `failed`
 - `verification_method` (string, max 50) - How account was verified
-- `verified_at` (timestamp) - When verification completed
+- `verified_at` (timestamp) - When verification completed; cleared (with `verified_by`) when the status leaves `verified`
 - `verified_by` (integer, FK) - User who verified
 - `prenote_sent_at` (timestamp) - When prenote ACH was sent
 - `prenote_cleared_at` (timestamp) - When prenote cleared successfully
