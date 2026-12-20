@@ -91,12 +91,11 @@ Updates a tightly scoped set of safe fields on a legal entity. Structural fields
 
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|
-| `entity_id` (or `legal_entity_id`) | int | Yes (or use `lookup_entity_code`) | Entity to update |
-| `lookup_entity_code` | str | Alt to entity_id | Find entity by entity_code |
+| `legal_entity_id` | int | Yes | Entity to update |
 | `entity_name` | str | No | Display name |
 | `tax_id` | str | No | VAT / tax identification number (max 50). EE: KMKR. Distinct from `register_id`. |
 | `register_id` | str | No | Business/commercial registry number (max 50). EE: äriregistri kood; CZ: IČ; PL: KRS. Distinct from `tax_id` (VAT). |
-| `country_code` | str | No | ISO 2-letter code |
+| `country` | str | No | ISO 2-letter country code (stored as the entity's `country_code`) |
 | `address_line_1` | str | No | Registered street address (max 255). Added in mig 409. |
 | `address_line_2` | str | No | Apt / suite / building (max 255, optional). |
 | `city` | str | No | Registered city (max 100). |
@@ -112,7 +111,7 @@ At least one updatable field must be provided. If none are, the call is a no-op.
 
 ```
 submit(object_type="legal_entity", operation="update", data=JSON.stringify({
-    "entity_id": 13,
+    "legal_entity_id": 13,
     "entity_name": "Acme Corporation USA",
     "tax_id": "12-3456789"
 }))
@@ -135,19 +134,19 @@ Response:
 ```
 # Update registered address (structured columns from mig 409 — preferred)
 submit(object_type="legal_entity", operation="update", data=JSON.stringify({
-    "entity_id": 13,
+    "legal_entity_id": 13,
     "address_line_1": "123 Main St",
     "city": "Dublin",
     "state_province": "Leinster",
     "postal_code": "D02",
-    "country_code": "IE"
+    "country": "IE"
 }))
 
 # Deactivate entity
-submit(object_type="legal_entity", operation="update", data=JSON.stringify({"entity_id": 13, "is_active": false}))
+submit(object_type="legal_entity", operation="update", data=JSON.stringify({"legal_entity_id": 13, "is_active": false}))
 
 # Reactivate
-submit(object_type="legal_entity", operation="update", data=JSON.stringify({"entity_id": 13, "is_active": true}))
+submit(object_type="legal_entity", operation="update", data=JSON.stringify({"legal_entity_id": 13, "is_active": true}))
 ```
 
 ### NOT Updatable Fields
@@ -298,7 +297,7 @@ Active (is_active=true)
     | Toggle VAT if needed
     | Update name/address/tax_id
     |
-Inactive (is_active=false, via submit(object_type="legal_entity", operation="update", data=JSON.stringify({"entity_id": X, "is_active": false})))
+Inactive (is_active=false, via submit(object_type="legal_entity", operation="update", data=JSON.stringify({"legal_entity_id": X, "is_active": false})))
     | Can be reactivated
     |
 Active (reactivated)
@@ -317,7 +316,7 @@ Entities are never hard-deleted -- they are deactivated. Inactive entities:
 
 ```
 submit(object_type="legal_entity", operation="update", data=JSON.stringify({
-    "entity_id": 13,
+    "legal_entity_id": 13,
     "entity_name": "New Company Name LLC"
 }))
 ```
@@ -329,7 +328,7 @@ Use `tax_registration.create` — NOT `legal_entity.update`. Set the legal entit
 ```
 # 1. Set tax_id on the entity
 submit(object_type="legal_entity", operation="update", data=JSON.stringify({
-    "entity_id": 13,
+    "legal_entity_id": 13,
     "tax_id": "IE1234567T"
 }))
 
@@ -348,12 +347,12 @@ Use the structured columns from migration 409 — the legacy `address` JSONB is 
 
 ```
 submit(object_type="legal_entity", operation="update", data=JSON.stringify({
-    "entity_id": 13,
+    "legal_entity_id": 13,
     "address_line_1": "456 Business Ave",
     "city": "San Francisco",
     "state_province": "CA",
     "postal_code": "94102",
-    "country_code": "US"
+    "country": "US"
 }))
 ```
 
@@ -365,10 +364,10 @@ submit(object_type="legal_entity", operation="update", data=JSON.stringify({
 
 ```
 # Deactivate
-submit(object_type="legal_entity", operation="update", data=JSON.stringify({"entity_id": 13, "is_active": false}))
+submit(object_type="legal_entity", operation="update", data=JSON.stringify({"legal_entity_id": 13, "is_active": false}))
 
 # Reactivate later
-submit(object_type="legal_entity", operation="update", data=JSON.stringify({"entity_id": 13, "is_active": true}))
+submit(object_type="legal_entity", operation="update", data=JSON.stringify({"legal_entity_id": 13, "is_active": true}))
 ```
 
 ---

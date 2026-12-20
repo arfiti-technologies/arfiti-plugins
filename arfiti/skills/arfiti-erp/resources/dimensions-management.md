@@ -1504,10 +1504,10 @@ Use the dedicated workflow for standalone dimension assignment:
 
 ```javascript
 submit(object_type="account_dimension", operation="assign", data=JSON.stringify({
-    account_id: 45,
+    account_number: "6100",
     legal_entity_id: 13,
-    dimension_type: "department",
-    dimension_value: "ENG"          // legacy dimension_type_id/dimension_value_id still accepted (effective namespace)
+    dimension_type_name: "department",   // the dimension type's code
+    dimension_code: "ENG"                // the value's code
 }))
 ```
 

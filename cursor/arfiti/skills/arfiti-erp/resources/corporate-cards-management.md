@@ -213,7 +213,6 @@ submit(object_type="card_program", operation="create", data=JSON.stringify({
   // else funding_bank_account_id in debit-card mode (no clearing account, or a clearing
   // account equal to the funding account's GL). Once any card of the program is linked,
   // these accounts and gl_clearing_account_number can no longer be changed.
-  funding_method: "prefund",        // prefund, postpay
 
   // Limits
   credit_limit: 100000.00,
@@ -230,8 +229,8 @@ submit(object_type="card_program", operation="create", data=JSON.stringify({
   //     back to the funding bank's GL when this is NULL, so cash is credited
   //     directly at swipe time (no settlement step needed).
   gl_clearing_account_number: "2100",  // Optional — fallbacks to funding bank GL when NULL
-  gl_expense_account_number: "6500",   // Reference only — the actual default expense
-                                       // comes from the auto-seeded CARD_EXPENSE posting profile
+  // The default expense account is not set here: it comes from the auto-seeded
+  // CARD_EXPENSE posting profile.
 
   // Category controls (optional)
   allowed_mcc_codes: ["5411", "5812"], // Only groceries and restaurants
@@ -335,7 +334,7 @@ account can no longer be changed.
 
 ```javascript
 submit(object_type="card_program", operation="deactivate", data=JSON.stringify({
-  card_program_id: 1,
+  program_id: 1,
   reason: "Switching to new card provider"
 }))
 ```
@@ -366,7 +365,7 @@ submit(object_type="card", operation="issue", data=JSON.stringify({
 
   // Category restrictions (optional, override program)
   allowed_mcc_codes: ["5411", "5812"],
-  blocked_merchants: ["CASINO*"],
+  blocked_mcc_codes: ["7995"],
 
   // For physical cards
   shipping_address: "123 Main St, New York, NY 10001"
@@ -624,11 +623,11 @@ When an employee needs to categorize and submit a transaction:
 
 ```javascript
 submit(object_type="card_transaction", operation="submit", data=JSON.stringify({
-  card_transaction_id: 123,
+  transaction_id: 123,              // the card charge's id
   legal_entity_id: 9,
 
   // Categorization
-  expense_item_id: 45,              // Expense category (e.g., "Office Supplies")
+  expense_category_id: 45,          // Expense category (e.g., "Office Supplies")
   business_purpose: "Books for professional development",
   project_id: 10                    // Optional: link to project
 }))
@@ -823,14 +822,12 @@ When processing card statements, the agent should validate that cards and progra
 // 1. Ensure the bank account has account_type = 'credit_card'
 submit(object_type="bank_account", operation="update", data=JSON.stringify({
   bank_account_id: 10,
-  legal_entity_id: 12,
   account_type: "credit_card"
 }))
 
 // 2. Link it to a card program
 submit(object_type="card_program", operation="update", data=JSON.stringify({
-  card_program_id: 415,
-  legal_entity_id: 12,
+  program_id: 415,
   card_bank_account_id: 10
 }))
 
@@ -870,8 +867,7 @@ submit(object_type="card_program", operation="create", data=JSON.stringify({
   credit_limit: 50000.00,
   default_spending_limit: 2500.00,
   default_spending_period: "monthly",
-  gl_clearing_account_number: "2100",
-  gl_expense_account_number: "6500"
+  gl_clearing_account_number: "2100"
 }))
 
 // Step 2: Record cards for employees (manual program; on a provider-linked program the person issues the card in the admin dashboard)
@@ -896,9 +892,9 @@ query("card_transaction", filters={
 
 // Step 2: Submit with categorization
 submit(object_type="card_transaction", operation="submit", data=JSON.stringify({
-  card_transaction_id: 123,
+  transaction_id: 123,
   legal_entity_id: 9,
-  expense_item_id: 45,
+  expense_category_id: 45,
   business_purpose: "Client lunch meeting"
 }))
 // The receipt is handled separately. receipt_status tells you where it is:

@@ -778,8 +778,7 @@ Cancel running import operation.
 
 ```javascript
 submit(object_type="budget_import", operation="cancel", data=JSON.stringify({
-    import_batch_id: 12,
-    cancellation_reason: "Incorrect file uploaded"
+    import_batch_id: 12
 }))
 ```
 

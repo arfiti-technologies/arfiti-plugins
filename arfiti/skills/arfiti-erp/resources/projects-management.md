@@ -400,8 +400,7 @@ Remove team member from project.
 submit(object_type="project.team_member", operation="delete", data=JSON.stringify({
     legal_entity_id: 13,
     team_member_id: 456,
-    global_project_id: "PROJ-000001",
-    end_date: "2024-03-31"
+    global_project_id: "PROJ-000001"
 }))
 ```
 
@@ -492,12 +491,7 @@ submit(object_type="project.milestone", operation="update", data=JSON.stringify(
     milestone_id: 567,
     global_project_id: "PROJ-000001",
     status: "completed",
-    completion_date: "2024-02-25",
-    metadata: {
-      client_approved: true,
-      approval_date: "2024-02-25",
-      notes: "Client very satisfied with mockups"
-    }
+    completion_date: "2024-02-25"
 }))
 ```
 
@@ -597,8 +591,7 @@ Submit time entry for approval.
 submit(object_type="project.time_entry", operation="submit", data=JSON.stringify({
     legal_entity_id: 13,
     time_entry_id: 1234,
-    global_project_id: "PROJ-000001",
-    submission_notes: "Week of Feb 10-16"
+    global_project_id: "PROJ-000001"
 }))
 ```
 
@@ -612,8 +605,7 @@ Approve submitted time entry (requires manager permission).
 submit(object_type="project.time_entry", operation="approve", data=JSON.stringify({
     legal_entity_id: 13,
     time_entry_id: 1234,
-    global_project_id: "PROJ-000001",
-    approval_notes: "Approved for billing"
+    global_project_id: "PROJ-000001"
 }))
 ```
 
@@ -845,8 +837,8 @@ Remove dimension assignment from project.
 ```javascript
 submit(object_type="project.dimension", operation="delete", data=JSON.stringify({
     legal_entity_id: 13,
-    project_dimension_id: 999,
-    global_project_id: "PROJ-000001"
+    global_project_id: "PROJ-000001",
+    dimension_type_code: "DEPT"
 }))
 ```
 
@@ -910,16 +902,14 @@ submit(object_type="project.time_entry", operation="create", data=JSON.stringify
 submit(object_type="project.time_entry", operation="submit", data=JSON.stringify({
     legal_entity_id: 13,
     time_entry_id: 1234,
-    global_project_id: "PROJ-000001",
-    submission_notes: "Week of Feb 10-16, 40 hours total"
+    global_project_id: "PROJ-000001"
 }))
 
 // Manager approves
 submit(object_type="project.time_entry", operation="approve", data=JSON.stringify({
     legal_entity_id: 13,
     time_entry_id: 1234,
-    global_project_id: "PROJ-000001",
-    approval_notes: "Approved"
+    global_project_id: "PROJ-000001"
 }))
 ```
 
@@ -992,11 +982,7 @@ submit(object_type="project.milestone", operation="update", data=JSON.stringify(
     milestone_id: 567,
     global_project_id: "PROJ-000002",
     status: "completed",
-    completion_date: "2024-03-28",
-    metadata: {
-      client_approved: true,
-      approval_date: "2024-03-28"
-    }
+    completion_date: "2024-03-28"
 }))
 
 // 2. Create invoice for milestone
@@ -1283,10 +1269,10 @@ for (let m of milestones) {
 ```javascript
 // GOOD: Weekly time submission
 // Monday-Friday: Record time daily (status: draft)
-// Friday EOD: Submit all entries for the week
+// Friday EOD: Submit each entry of the week (one call per entry)
 submit(object_type="project.time_entry", operation="submit", data=JSON.stringify({
     legal_entity_id: 13,
-    time_entry_ids: [1234, 1235, 1236, 1237, 1238]
+    time_entry_id: 1234
 }))
 
 // BAD: Submitting once per month (too late for corrections)

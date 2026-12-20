@@ -497,11 +497,10 @@ submit(object_type="bank_account", operation="create", data=JSON.stringify({
 
   // Limits (optional)
   daily_limit: 100000.00,
-  monthly_limit: 2000000.00,
-
-  // Import format (for CSV)
-  statement_import_format: "CSV"      // CSV, OFX, QBO, MT940
+  monthly_limit: 2000000.00
 }))
+// The import format (statement_import_format: CSV, OFX, QBO, MT940) is set with
+// bank_account.update; create does not take it.
 // Tip: Use validate_only=true to check payload before submitting
 ```
 
@@ -651,11 +650,11 @@ submit(object_type="bank_statement", operation="import", data=JSON.stringify({
   legal_entity_id: 9,
   bank_account_id: 1,
   statement_date: "2026-01-31",
-  lines: parsedCsvLines,  // Array of line objects
-  options: {
-    on_duplicate: "skip"  // Skip if reference_number exists
-  }
+  opening_balance: 55000.00,
+  closing_balance: 53500.00,
+  lines: parsedCsvLines  // Array of line objects
 }))
+// A statement for the same account, date and statement_number is refused as a duplicate.
 ```
 
 **Required Statement Fields:**
@@ -665,6 +664,8 @@ submit(object_type="bank_statement", operation="import", data=JSON.stringify({
 | `legal_entity_id` | number | Legal entity ID |
 | `bank_account_id` | number | Bank account ID |
 | `statement_date` | string | Statement date (YYYY-MM-DD) |
+| `opening_balance` | number | Balance at the start of the statement |
+| `closing_balance` | number | Balance at the end of the statement |
 | `lines` | array | Array of statement lines |
 
 **Required Line Fields:**

@@ -1208,11 +1208,10 @@ Use the `account_dimension.assign` workflow for assigning dimensions to an exist
 
 ```javascript
 submit(object_type="account_dimension", operation="assign", data=JSON.stringify({
-    "account_id": 123,
+    "account_number": "6100",
     "legal_entity_id": 13,
-    "dimension_type": "department",
-    "dimension_value": "ENG"
-    // legacy "dimension_type_id"/"dimension_value_id" are still read, in the EFFECTIVE namespace
+    "dimension_type_name": "department",   // the dimension type's code
+    "dimension_code": "ENG"                // the value's code
 }))
 ```
 

@@ -317,8 +317,7 @@ submit(object_type="tax_code", operation="create", data=JSON.stringify({
   is_compound: false,
   is_recoverable: true,
   is_reverse_charge: false,
-  is_global: true,
-  is_active: true
+  is_global: true
 }))
 // Tip: Use validate_only=true to check payload before submitting
 ```
@@ -339,7 +338,7 @@ Update existing tax code details (not rates - use tax_code_rate workflows).
 
 ```javascript
 submit(object_type="tax_code", operation="update", data=JSON.stringify({
-  tax_code: "SALES-US-CA",
+  tax_code_id: 123,   // the code's id (query("tax_code")); the code text is not taken
   tax_name: "California Sales and Use Tax",
   description: "CA sales and use tax - updated description",
   tax_authority_name: "California Department of Tax and Fee Administration",
@@ -356,7 +355,7 @@ Soft-delete tax code (sets `is_active = false`).
 
 ```javascript
 submit(object_type="tax_code", operation="delete", data=JSON.stringify({
-  tax_code: "SALES-US-CA"
+  tax_code_id: 123
 }))
 ```
 
@@ -387,8 +386,7 @@ submit(object_type="tax_code_rate", operation="create", data=JSON.stringify({
     effective_from: "2025-01-01",
     effective_to: null,  // null = no end date
     tax_account_number: null,  // null = use default from tax code
-    is_compound: false,
-    is_active: true
+    is_compound: false
 }))
 ```
 
@@ -481,7 +479,6 @@ submit(object_type="tax_authority", operation="create", data=JSON.stringify({
       email: "cdtfa.servicedesk@cdtfa.ca.gov",
       address: "450 N Street, Sacramento, CA 95814"
     },
-    is_active: true,
     metadata: {
       filing_portal: "https://onlineservices.cdtfa.ca.gov",
       payment_methods: ["ach", "check", "online"]
@@ -534,7 +531,6 @@ submit(object_type="tax_jurisdiction", operation="create", data=JSON.stringify({
     jurisdiction_type: "state",
     country_code: "US",
     state_code: "CA",
-    is_active: true,
     metadata: {
       tax_district: "Statewide",
       special_rates: []
@@ -612,7 +608,6 @@ submit(object_type="tax_registration", operation="create", data=JSON.stringify({
     effective_to: null,  // null = no expiration
     filing_frequency: "monthly",
     next_filing_date: "2025-02-15",
-    is_active: true,
     notes: "Registered for retail sales in California",
     metadata: {
       online_account_id: "CA-123456",
@@ -988,8 +983,7 @@ submit(object_type="tax_code", operation="create", data=JSON.stringify({
     tax_type: "vat",
     default_rate: 20,
     is_reverse_charge: true,  // ← Key field
-    is_recoverable: true,
-    is_active: true
+    is_recoverable: true
 }))
 
 // Set up customer for reverse charge (via customer.create or customer.update)
@@ -1362,8 +1356,7 @@ submit(object_type="tax_code", operation="create", data=JSON.stringify({
     tax_scope: "services",
     default_rate: 0,
     is_reverse_charge: false,
-    default_tax_account_number: "2220",
-    is_active: true
+    default_tax_account_number: "2220"
 }))
 
 // Step 2: Add reverse-charge tax profile to the existing customer
@@ -1532,8 +1525,7 @@ submit(object_type="tax_code", operation="create", data=JSON.stringify({
     is_tax_inclusive: true,  // ← Key field
     is_recoverable: true,
     default_tax_account_number: "2220",
-    country_code: "IE",
-    is_active: true
+    country_code: "IE"
 }))
 ```
 
@@ -1992,7 +1984,7 @@ submit(object_type="customer", operation="update", data=JSON.stringify({
 ```javascript
 // DON'T: Hard delete tax code
 submit(object_type="tax_code", operation="delete", data=JSON.stringify({
-  tax_code: "SALES-US-CA"
+  tax_code_id: 123
 }))
 // Problem: Breaks historical transactions
 ```
@@ -2001,7 +1993,7 @@ submit(object_type="tax_code", operation="delete", data=JSON.stringify({
 ```javascript
 // DO: Soft delete (deactivate)
 submit(object_type="tax_code", operation="update", data=JSON.stringify({
-    tax_code: "SALES-US-CA",
+    tax_code_id: 123,
     is_active: false  // ← Soft delete
 }))
 // Result: Historical transactions still reference valid code

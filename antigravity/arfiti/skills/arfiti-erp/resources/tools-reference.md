@@ -365,8 +365,8 @@ manage_onboarding(action="run_wave")   // refused (choices_not_confirmed) until 
 // Second+ entity in an onboarded org:
 manage_onboarding(action="add_entity", entity_name="Acme US", entity_code="ACME-US", country_code="US", base_currency="USD")
 
-// Legal entity update (safe fields only — entity_name, tax_id, country_code, address, is_active, metadata)
-submit(object_type="legal_entity", operation="update", data='{"entity_id": 13, "entity_name": "Acme US LLC"}')
+// Legal entity update (safe fields only — entity_name, tax_id, country, address, is_active, reporting_timezone)
+submit(object_type="legal_entity", operation="update", data='{"legal_entity_id": 13, "entity_name": "Acme US LLC"}')
 
 // Configuration
 schema = get_submissions(action='schema', object_type="number_series", operation="create")

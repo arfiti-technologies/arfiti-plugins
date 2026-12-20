@@ -252,11 +252,11 @@ This reuses the org's chart of accounts, tax codes and agents via MSEO and creat
 
 ### Step C: Updating a legal entity after creation
 
-Safe fields updatable via `submit(object_type="legal_entity", operation="update", data=JSON_STRING)`: `entity_name`, `tax_id`, `country_code`, `address`, `is_active`, `metadata`.
+Safe fields updatable via `submit(object_type="legal_entity", operation="update", data=JSON_STRING)`: `entity_name`, `tax_id`, `country`, `address`, `is_active`, `reporting_timezone` (an IANA timezone, kept in the entity's metadata; other metadata cannot be set this way).
 
 ```
 submit(object_type="legal_entity", operation="update",
-    data='{"entity_id":37,"entity_name":"Hala Digital OÜ (renamed)","tax_id":"EE101980223"}')
+    data='{"legal_entity_id":37,"entity_name":"Hala Digital OÜ (renamed)","tax_id":"EE101980223"}')
 ```
 
 **NOT updatable via this executor** (intentionally blocked — would invalidate existing data):

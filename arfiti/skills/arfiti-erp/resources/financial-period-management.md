@@ -138,8 +138,7 @@ submit(object_type="fiscal_period", operation="create", data=JSON.stringify({
     period_type: "month",
     start_date: "2025-01-01",
     end_date: "2025-01-31",
-    fiscal_year: 2025,
-    period_number: 1
+    fiscal_year: 2025
 }))
 // Tip: Use validate_only=true to check payload before submitting
 ```
@@ -155,11 +154,7 @@ submit(object_type="fiscal_period", operation="create", data=JSON.stringify({
 | `end_date` | string | End date in YYYY-MM-DD format (inclusive) |
 | `fiscal_year` | number | Fiscal year (e.g., 2025) |
 
-**Optional Fields:**
-
-| Field | Type | Description |
-|-------|------|-------------|
-| `period_number` | number | Sequential number within fiscal year (e.g., 1-12 for months) |
+`create` takes no other fields: a `period_number` sent with it is dropped.
 
 **Validation:**
 - `legal_entity_id` must reference existing legal entity
@@ -192,8 +187,7 @@ submit(object_type="fiscal_period", operation="create", data=JSON.stringify({
     period_type: "month",
     start_date: "2025-01-01",
     end_date: "2025-01-31",
-    fiscal_year: 2025,
-    period_number: 1
+    fiscal_year: 2025
 }))
 ```
 
@@ -220,8 +214,7 @@ submit(object_type="fiscal_period", operation="create", data=JSON.stringify({
     period_type: "month",
     start_date: "2025-01-01",
     end_date: "2025-01-31",
-    fiscal_year: 2025,
-    period_number: 1
+    fiscal_year: 2025
 }))
 ```
 
@@ -239,8 +232,7 @@ submit(object_type="fiscal_period", operation="create", data=JSON.stringify({
     period_type: "quarter",
     start_date: "2025-01-01",
     end_date: "2025-03-31",
-    fiscal_year: 2025,
-    period_number: 1
+    fiscal_year: 2025
 }))
 ```
 
@@ -820,8 +812,7 @@ submit(object_type="fiscal_period", operation="create", data=JSON.stringify({
     period_type: "month",
     start_date: "2025-01-01",
     end_date: "2025-01-31",
-    fiscal_year: 2025,
-    period_number: 1
+    fiscal_year: 2025
 }))
 
 // Create February
@@ -831,8 +822,7 @@ submit(object_type="fiscal_period", operation="create", data=JSON.stringify({
     period_type: "month",
     start_date: "2025-02-01",
     end_date: "2025-02-28",
-    fiscal_year: 2025,
-    period_number: 2
+    fiscal_year: 2025
 }))
 
 // ... continue for all 12 months
@@ -854,8 +844,7 @@ submit(object_type="fiscal_period", operation="create", data=JSON.stringify({
     period_type: "quarter",
     start_date: "2025-01-01",
     end_date: "2025-03-31",
-    fiscal_year: 2025,
-    period_number: 1
+    fiscal_year: 2025
 }))
 
 // Q2 2025
@@ -865,8 +854,7 @@ submit(object_type="fiscal_period", operation="create", data=JSON.stringify({
     period_type: "quarter",
     start_date: "2025-04-01",
     end_date: "2025-06-30",
-    fiscal_year: 2025,
-    period_number: 2
+    fiscal_year: 2025
 }))
 
 // Q3 2025
@@ -876,8 +864,7 @@ submit(object_type="fiscal_period", operation="create", data=JSON.stringify({
     period_type: "quarter",
     start_date: "2025-07-01",
     end_date: "2025-09-30",
-    fiscal_year: 2025,
-    period_number: 3
+    fiscal_year: 2025
 }))
 
 // Q4 2025
@@ -887,8 +874,7 @@ submit(object_type="fiscal_period", operation="create", data=JSON.stringify({
     period_type: "quarter",
     start_date: "2025-10-01",
     end_date: "2025-12-31",
-    fiscal_year: 2025,
-    period_number: 4
+    fiscal_year: 2025
 }))
 ```
 
@@ -910,8 +896,7 @@ submit(object_type="fiscal_period", operation="create", data=JSON.stringify({
     period_type: "month",
     start_date: "2024-04-01",
     end_date: "2024-04-30",
-    fiscal_year: 2025,
-    period_number: 1
+    fiscal_year: 2025
 }))
 
 // May 2024 (Period 2 of FY2025)
@@ -921,8 +906,7 @@ submit(object_type="fiscal_period", operation="create", data=JSON.stringify({
     period_type: "month",
     start_date: "2024-05-01",
     end_date: "2024-05-31",
-    fiscal_year: 2025,
-    period_number: 2
+    fiscal_year: 2025
 }))
 
 // ... continue through March 2025 (Period 12 of FY2025)
@@ -934,8 +918,7 @@ submit(object_type="fiscal_period", operation="create", data=JSON.stringify({
     period_type: "month",
     start_date: "2025-03-01",
     end_date: "2025-03-31",
-    fiscal_year: 2025,
-    period_number: 12
+    fiscal_year: 2025
 }))
 ```
 
@@ -1022,10 +1005,9 @@ Review balances before finalizing period
    - Maintain consistency across all entities
    - Document naming convention for future reference
 
-3. **Sequential Period Numbers**
-   - Assign `period_number` sequentially (1-12 for months)
-   - Enables easy sorting and reporting
-   - Helps identify missing periods
+3. **No Missing Periods**
+   - Create every period of the fiscal year
+   - Names that sort (e.g., "2025-01" to "2025-12") make a gap easy to see
 
 4. **Date Range Accuracy**
    - Verify end dates match actual month end (28/29/30/31 days)

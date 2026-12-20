@@ -130,7 +130,7 @@ submit(object_type="entity_email", operation="create", data=JSON.stringify({
 
 ```javascript
 submit(object_type="entity_email", operation="update", data=JSON.stringify({
-    id: 5,
+    address_id: 5,
     default_agent_type: "receipt_processor",
     routing_rules: {"auto_process": true, "require_approval": true}
 }))
@@ -466,7 +466,7 @@ query("entity_email", filters={"legal_entity_id": 9, "is_active": true})
 ```javascript
 // Switch from bill_processor to a different agent
 submit(object_type="entity_email", operation="update", data=JSON.stringify({
-    id: 5,
+    address_id: 5,
     default_agent_type: "receipt_processor"
 }))
 ```

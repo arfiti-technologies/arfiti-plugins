@@ -531,7 +531,8 @@ get_agents(action="get_event_stats")
 # Create manual event
 submit(object_type="agent_event", operation="create", data=JSON.stringify({
     event_type: "manual.trigger",
-    agent_type: "reconciliation_agent",
+    event_source: "api",
+    assigned_agent_type: "reconciliation_agent",
     payload: {"scope": "vendor"}
 }))
 
@@ -1094,14 +1095,15 @@ query("downstream_rule", filters={is_enabled: true})
 
 # Create rule: when bill is posted, trigger reconciliation
 submit(object_type="downstream_rule", operation="create", data=JSON.stringify({
-    name: "Post-bill reconciliation",
-    trigger_event: "transaction.posted",
-    target_agent_type: "reconciliation_agent",
-    conditions: {"transaction_type": "AP_INVOICE"}
+    source_object_type: "transaction",
+    source_operation: "post",
+    source_conditions: {"transaction_type_code": "AP_INVOICE"},
+    target_event_type: "manual.trigger",
+    target_agent_type: "reconciliation_agent"
 }))
 
 # Disable a rule
-submit(object_type="downstream_rule", operation="toggle", data=JSON.stringify({rule_id: 4, is_active: false}))
+submit(object_type="downstream_rule", operation="toggle", data=JSON.stringify({rule_id: 4, is_enabled: false}))
 ```
 
 ---
@@ -1298,10 +1300,11 @@ query("scheduled_job")
 ```
 # Create downstream rule: bill posted -> reconciliation
 submit(object_type="downstream_rule", operation="create", data=JSON.stringify({
-    name: "Auto-reconcile after bill posting",
-    trigger_event: "transaction.posted",
-    target_agent_type: "reconciliation_agent",
-    conditions: {"transaction_type": "AP_INVOICE"}
+    source_object_type: "transaction",
+    source_operation: "post",
+    source_conditions: {"transaction_type_code": "AP_INVOICE"},
+    target_event_type: "manual.trigger",
+    target_agent_type: "reconciliation_agent"
 }))
 
 # Verify rules
