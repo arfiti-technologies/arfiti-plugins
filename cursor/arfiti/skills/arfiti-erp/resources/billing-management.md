@@ -187,7 +187,8 @@ Execute and preview accept `legal_entity_id`, `legal_entity_ids`, `contract_ids`
 must equal its source run date. IDs are positive JSON integers, lists are
 non-empty, dates are exact valid `YYYY-MM-DD`, and flags are JSON booleans.
 Posting flags accept only `true`; execution `dry_run` accepts only `false`.
-Use the preview operation for planning. No universal future-date prohibition
+Use the preview operation for planning; a preview is not changed by `auto_post`,
+`auto_post_invoices`, `dry_run` or `notes`, so leave them out of one. No universal future-date prohibition
 is introduced. Omitted fields differ from explicit null: null business values
 are refused. Notes accept strings, including empty strings, and are persisted
 in run metadata; completion merges its summary without replacing existing

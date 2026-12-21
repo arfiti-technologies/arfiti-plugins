@@ -631,7 +631,7 @@ be set and cleared in the same update.
 
 ### Managing Related Data (Action Pattern)
 
-For addresses, pricing, tax profiles, and dimensions, use the `_action` field:
+For addresses, tax profiles, and dimensions, use the `_action` field:
 
 | Action | When to Use | Required Fields |
 |--------|-------------|-----------------|
@@ -639,53 +639,7 @@ For addresses, pricing, tax profiles, and dimensions, use the `_action` field:
 | `update` | Modify existing | `id` + fields to change |
 | `delete` | Remove record | `id` only |
 
-#### Add Pricing Tier
-
-```json
-{
-  "customer_id": 123,
-  "customer_item_pricing": [
-    {
-      "_action": "add",
-      "legal_entity_id": 13,
-      "item_id": 30,
-      "discount_percent": 15.00,
-      "effective_from": "2025-01-01",
-      "notes": "15% volume discount"
-    }
-  ]
-}
-```
-
-#### Update Pricing Tier
-
-```json
-{
-  "customer_id": 123,
-  "customer_item_pricing": [
-    {
-      "_action": "update",
-      "id": 456,
-      "price": 11.50,
-      "effective_from": "2025-02-01"
-    }
-  ]
-}
-```
-
-#### Delete Pricing Tier
-
-```json
-{
-  "customer_id": 123,
-  "customer_item_pricing": [
-    {
-      "_action": "delete",
-      "id": 789
-    }
-  ]
-}
-```
+`customer.update` does not change prices: a `customer_item_pricing` array sent with it is not applied. Add, change or remove a price with the `customer_item_pricing` workflow (`create`, `update`, `delete`), described under Customer Item Pricing above.
 
 #### Add Tax Exemption
 
@@ -1195,22 +1149,17 @@ Tag customer with department and location for analytics:
 
 ### Seasonal Pricing
 
-Add time-limited promotional pricing:
+Add time-limited promotional pricing with the `customer_item_pricing` workflow's `create` operation (`customer.update` does not change prices):
 
 ```json
 {
+  "legal_entity_id": 13,
   "customer_id": 123,
-  "customer_item_pricing": [
-    {
-      "_action": "add",
-      "legal_entity_id": 13,
-      "item_id": 30,
-      "price": 12.00,
-      "effective_from": "2025-11-01",
-      "effective_to": "2025-12-31",
-      "notes": "Holiday promotion"
-    }
-  ]
+  "item_id": 30,
+  "price": 12.00,
+  "effective_from": "2025-11-01",
+  "effective_to": "2025-12-31",
+  "notes": "Holiday promotion"
 }
 ```
 
