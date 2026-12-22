@@ -253,7 +253,7 @@ Use the `user_role.assign` workflow to grant a user a specific permission role.
 
 **If you are an agent, a role or access change waits for a person.** `role.create`, `user_role.assign`, `organization_user.invite`, `organization_user.update`, `organization_user.remove`, `organization_user.revoke_invite` and `membership_role_default.save` submitted from an agent return `status: "pending"`; an owner or admin approves on the dashboard. You cannot approve it with `manage_submissions(action="decide")`. Tell the user it is waiting for their approval. If the organisation's workflow has no approval step, the submission is refused; ask an owner or admin to add one.
 
-**A second owner or admin approves role and access changes by default** (change governance, AR-1217). `role.create`, `role.update`, `role.toggle`, `user_role.assign`, `user_role.remove`, `membership_role_default.save` and the `organization_user` membership and invitation operations return `status: "pending"` even when an owner or admin asks, and someone other than the person who asked approves them. When nobody else can approve (a sole owner), that person approves their own request; the approval records it. An organisation can change this in its policy (`change_governance.policy`, section `approvals`, group `access`): with `second_person` off, an owner's or admin's own change runs at once. With `dashboard_only` on, only an approval given on the dashboard counts; an approval through `manage_submissions(action="decide")` is refused with a sentence that says so. Tell the user where the request waits (Tasks on the dashboard) and who can approve it.
+**A second owner or admin approves role and access changes by default** (change governance, AR-1217). `role.create`, `role.update`, `role.toggle`, `user_role.assign`, `user_role.remove`, `membership_role_default.save` and the `organization_user` membership and invitation operations return `status: "pending"` even when an owner or admin asks, and someone other than the person who asked approves them. When nobody else can approve (a sole owner), that person approves their own request; the approval records it. The same holds when the only other person who could approve is the admin whose access or roles are being changed: they do not count as the second person. An owner always counts, so an admin changes another admin alone only when there is no owner. An organisation can change this in its policy (`change_governance.policy`, section `approvals`, group `access`): with `second_person` off, an owner's or admin's own change runs at once. With `dashboard_only` on, only an approval given on the dashboard counts; an approval through `manage_submissions(action="decide")` is refused with a sentence that says so. Tell the user where the request waits (Tasks on the dashboard) and who can approve it.
 
 ```
 submit(object_type="user_role", operation="assign", data=JSON.stringify({
@@ -300,7 +300,7 @@ roles assigned to it, built from the same permission groups as a person's.
 
 ## Removing a Role from a User
 
-Use `submit(object_type="user_role", operation="remove", ...)`, or `manage_organization(action="remove_role", ...)`, which submits the same operation. It is governed like assigning: by default a second owner or admin approves (a sole owner approves their own request), so the answer is usually `status: "pending"` with a `workflow_id`.
+Use `submit(object_type="user_role", operation="remove", ...)`, or `manage_organization(action="remove_role", ...)`, which submits the same operation. It is governed like assigning: by default a second owner or admin approves (a sole owner approves their own request, and so does an owner or admin when the only other person who could approve is the admin losing the role), so the answer is usually `status: "pending"` with a `workflow_id`.
 
 ```
 submit(object_type="user_role", operation="remove", data=JSON.stringify({"user_id": 42, "role_name": "controller"}))
@@ -751,7 +751,7 @@ Since migrations 833/834 the shipped `organization_user.update`, `.invite`, `.re
 carry one "Owner or admin approves" step that is skipped on the green lane: an
 agent's change waits for an owner or admin (AR-460). Since AR-1217 a person's own
 change waits too when the organisation's change-governance rule for `access`
-needs a second person, which is the default; a sole owner approves their own. Other configured approval steps defer the change. The member page reports a
+needs a second person, which is the default; a sole owner approves their own, and so does an owner or admin when the only other person who could approve is the admin being changed (AR-1858). Other configured approval steps defer the change. The member page reports a
 pending submission instead of claiming it was applied.
 
 - Update requires `user_id` and `membership_role` (`owner`, `admin`, `accountant`,
