@@ -119,7 +119,7 @@ manage_onboarding(action="start",
 )
 ```
 
-**Parameters `start` actually accepts:** `country_code`, `accounting_standard`, `tax_jurisdiction`, `onboarding_path`, `fiscal_year_start_month`, `is_vat_registered`, `legal_entity_id` (optional — omit for first-time setup).
+**Parameters `start` actually accepts:** `country_code`, `accounting_standard`, `tax_jurisdiction`, `fiscal_year_start_month`, `is_vat_registered`, `legal_entity_id` (optional — omit for first-time setup).
 
 **Tax jurisdiction values:**
 - Estonia/EU → `eu_vat`
