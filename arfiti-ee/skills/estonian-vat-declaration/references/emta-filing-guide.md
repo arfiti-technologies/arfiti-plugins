@@ -45,11 +45,15 @@ fields are left empty. Rules: **dot** decimals (2 places), flags `TRUE`/`FALSE`,
 **CRLF** line endings, no BOM, invoice dates `DD.MM.YYYY`.
 
 ```
-header;14276473;;2026;6;1;;;;…                       ← general part (reg;submitter;year;month;type)
-KMD6;TRUE;TRUE;FALSE;FALSE;910.00;;…;80.33;;…        ← version;noSales;noPurchases;sumSales;sumPurch;<26 body values>
+header;12345678;;2026;6;1;;;;…                       ← general part (reg;submitter;year;month;type)
+KMD6;TRUE;TRUE;FALSE;FALSE;900.00;;…;66.00;;…        ← version;noSales;noPurchases;sumSales;sumPurch;<26 body values>
 A;2345678;Nimi;887766385;10.07.2025;1000.00;24;1000.00;1000.00;;… ← salesAnnex saleLine (KMD INF A)
 B;3456789;Nimi;448826649;07.07.2025;1220.00;;110.00;12;;…         ← purchasesAnnex purchaseLine (KMD INF B)
 ```
+
+The `A` and `B` rows only show the row layout; they do not belong to the same file as the
+version row above. A file with `A` rows has `noSales` = `FALSE`, and a file with `B` rows
+has `noPurchases` = `FALSE`; `generate_kmd.py` sets both flags from the annexes.
 
 In this example the A row's 8th field (`invoiceSumForRate`, KMD INF A column 8) and the
 B row's 7th field (`vatSum`, KMD INF B column 7) are filled. EMTA's KMD INF instructions
@@ -83,7 +87,7 @@ file per upload, max 10 MB).
 ```xml
 <?xml version="1.0" encoding="UTF-8"?>
 <vatDeclaration>
-  <taxPayerRegCode>14276473</taxPayerRegCode>
+  <taxPayerRegCode>12345678</taxPayerRegCode>
   <year>2026</year>
   <month>6</month>
   <declarationType>1</declarationType>
@@ -93,9 +97,9 @@ file per upload, max 10 MB).
     <noPurchases>true</noPurchases>
     <sumPerPartnerSales>false</sumPerPartnerSales>
     <sumPerPartnerPurchases>false</sumPerPartnerPurchases>
-    <transactions24>736.10</transactions24>
-    <inputVatTotal>71.25</inputVatTotal>
-    <euAcquisitionsGoodsAndServicesTotal>155.10</euAcquisitionsGoodsAndServicesTotal>
+    <transactions24>900.00</transactions24>
+    <inputVatTotal>66.00</inputVatTotal>
+    <euAcquisitionsGoodsAndServicesTotal>150.00</euAcquisitionsGoodsAndServicesTotal>
   </declarationBody>
 </vatDeclaration>
 ```

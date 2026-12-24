@@ -16,8 +16,8 @@ The KMD2 format is defined by e-MTA:
   XSD (07.2025+) : https://ncfailid.emta.ee/s/W5ncAiYRyye2of3/download/vatdeclaration.xsd
   Format desc.   : https://www.emta.ee/media/1096/download
 
-Key facts (verified against the bundled XSD and e-MTA's own examples
-`vatdeclaration_example6.csv` and the Hala `KMD_202606_14276473.csv`):
+Key facts (verified against the bundled XSD, e-MTA's own example
+`vatdeclaration_example6.csv` and a filed KMD CSV):
 
   * Root element `vatDeclaration`, NO XML namespace. The old
     `<KMD xmlns="http://emta.ee/schemas/vat">` output was fabricated and is gone.
@@ -100,7 +100,7 @@ reports"):
     `sign_review`).
 
 Usage:
-    python3 generate_kmd.py --input /tmp/kmd_data_14276473.json --output /tmp/
+    python3 generate_kmd.py --input /tmp/kmd_data_12345678.json --output /tmp/
     python3 generate_kmd.py --select-inf invoices.json --side A   # KMD INF partner selection
 
 Input JSON format: see input_schema_kmd.json (real KMD2 element names).

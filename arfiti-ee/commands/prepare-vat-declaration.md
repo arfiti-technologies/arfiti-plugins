@@ -108,10 +108,10 @@ Build the input JSON (see `scripts/input_schema_kmd.json` for the full example):
   "year": YYYY, "month": MM, "declaration_type": 1,
   "input_vat_full_deduction": true,
   "cash_accounting": false,
-  "expected_vat_payable": 138.07,
+  "expected_vat_payable": 150.00,
   "declaration_body": {
-    "transactions24": 910.00, "inputVatTotal": 80.33,
-    "euAcquisitionsGoodsAndServicesTotal": 36.64,
+    "transactions24": 1000.00, "inputVatTotal": 90.00,
+    "euAcquisitionsGoodsAndServicesTotal": 100.00,
     "acquisitionOtherGoodsAndServicesTotal": 50.00
   },
   "sales_annex": {"sum_per_partner": false, "lines": [ ... ]},

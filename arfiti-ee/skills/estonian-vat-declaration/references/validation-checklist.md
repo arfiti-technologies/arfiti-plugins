@@ -31,7 +31,7 @@ Enforced mechanically by `scripts/generate_kmd.py` after it builds the files and
   must match.
 
 *Caught:* all three e-MTA rejections (the fabricated `<KMD>` schema and the
-prose-header CSV) and the €20.79 line-5 gross-up error.
+prose-header CSV) and a line-5 gross-up error.
 
 ## 2. Completeness — payments without a document — BLOCK
 
@@ -48,8 +48,8 @@ Any AR_PAYMENT / AP_PAYMENT with `recon_status` null/unmatched, or any unmatched
 `bank_statement_line`, is a **missing invoice/bill** (or a payment that should not be
 there). List them and BLOCK until each is resolved.
 
-*Caught:* the €572.88 Telia receipt whose invoice 2077 was never posted; the orphaned
-EMTA tax payments.
+*Caught:* a customer receipt whose invoice was never posted; the orphaned EMTA tax
+payments.
 
 ## 3. Period basis / cut-off — WARN
 
@@ -57,8 +57,8 @@ Build the return strictly from documents **by invoice/document date**, never by 
 date. Flag any document whose invoice date and settlement date fall in different
 periods so the reviewer checks the other period.
 
-*Caught:* Nexia (invoice April, paid June) and the DigitalOcean / Supabase / Google May
-invoices paid in June — the payment-vs-invoice-date confusion.
+*Caught:* an April supplier invoice paid in June and May subscription invoices paid in
+June — the payment-vs-invoice-date confusion.
 
 ## 4. Tax-code coverage & jurisdiction sanity — BLOCK on missing, WARN on mismatch
 
@@ -70,9 +70,8 @@ invoices paid in June — the payment-vs-invoice-date confusion.
   **not** carry an intra-EU-acquisition code (line 6); a non-EU supplier must map to
   line 7, not line 6. Compare `vendor.country_code` against the code's `tax_scope`.
 
-*Caught:* Nexia / Wise Guys / AWS coded 845 (intra-EU) though domestic; the EU/non-EU
-reverse-charge merge. (See `BILL_AGENT_FIX_for_ClaudeCode.md` — this check is the safety
-net for that agent bug.)
+*Caught:* suppliers' bills coded intra-EU though domestic; the EU/non-EU reverse-charge
+merge.
 
 ## 5. GL tie-out — BLOCK on material difference
 
@@ -224,8 +223,8 @@ is worth the whole document total and must never be added.
 - `vatSum` / `invoiceSumForRate` present while the entity is not on cash accounting —
   **BLOCK** (the generator also refuses it).
 
-*Caught:* confirms Hala's `noSales` / `noPurchases` = TRUE were correct (Telia €910 <
-€1,000), and would flag the opposite mistake.
+*Caught:* confirms `noSales` / `noPurchases` = TRUE when no partner reaches €1,000, and
+would flag the opposite mistake.
 
 ## 7. Arithmetic / form rules — BLOCK
 
@@ -256,11 +255,11 @@ Emit a single report — one row per check with **PASS / WARN / BLOCK**, the off
 records, and the fix:
 
 ```
-KMD Pre-Close Gate — Entity 41, 2026-06
+KMD Pre-Close Gate — Example Trading OÜ, 2026-06
   1. Output format ............ PASS
-  2. Payments w/o document .... BLOCK  AP_PAYMENT #518 (€572.88 Telia) unmatched → post invoice 2077
-  3. Period cut-off ........... WARN   Nexia inv 2026-04-…, settled 2026-06 → confirm April period
-  4. Tax-code jurisdiction .... WARN   Vendor "AWS" (US) coded 845 (intra-EU) → should be line 7
+  2. Payments w/o document .... BLOCK  AP_PAYMENT #101 (€500.00, Vendor AS) unmatched → post its bill
+  3. Period cut-off ........... WARN   Consultant OÜ inv 2026-04-…, settled 2026-06 → confirm April period
+  4. Tax-code jurisdiction .... WARN   Vendor "Cloud Inc" (US) coded intra-EU → should be line 7
   5. GL tie-out ............... PASS
   6. INF threshold ............ PASS   no partner ≥ €1,000 without VAT → noSales/noPurchases=TRUE
   7. Arithmetic / form rules .. PASS

@@ -775,10 +775,10 @@ Tell the user: "VAT closing journal entry posted. Net VAT {payable/overpaid}: EU
 The closing entry records the liability on the ledger, but nothing
 vendor-shaped exists yet — so when the user pays EMTA from the bank, the
 bank agent finds no bill to apply the payment to and books a dangling AP
-payment against nothing (live incident, Hala Digital 2026: four EMTA
-payments accumulated a fake EUR 298.94 "EMTA owes us" receivable on the AP
-control while VAT Payable sat unrelieved, reconciliation flagged the
-payments forever, and the bills-collector emailed phantom reminders).
+payment against nothing. Repeated over several months, the EMTA payments
+build up a fake "EMTA owes us" receivable on the AP control while VAT Payable
+sits unrelieved, reconciliation keeps flagging the payments, and the
+bills-collector emails phantom reminders.
 
 Post an AP bill to the tax authority for the declared amount. This moves
 the net VAT from VAT Payable onto Accounts Payable as an open, dated,

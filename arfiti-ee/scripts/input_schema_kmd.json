@@ -1,6 +1,6 @@
 {
   "_comment": "KMD2 input schema for generate_kmd.py. Real e-MTA element names (NOT Line1_1…Line13). declaration_body values are taxable BASES by rate, EXCEPT inputVatTotal/importVat/fixedAssetsVat/carsVat which are VAT amounts. e-MTA computes total VAT (line 4), VAT due (line 12) and overpaid (line 13) itself — do not supply them (no such element/column exists). Output: a KMD2 machine CSV (primary) + XSD-validated vatDeclaration XML (secondary). All monetary values are EUR decimals with a dot.",
-  "regcode": "14276473",
+  "regcode": "12345678",
   "submitter_person_code": null,
   "year": 2026,
   "month": 6,
