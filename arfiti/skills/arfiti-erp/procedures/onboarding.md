@@ -227,12 +227,12 @@ Ask the user for:
 
 | Field | Required | Example |
 |-------|----------|---------|
-| Entity legal name | Yes | "Hala Digital OÜ" |
-| Entity code (short, unique in org) | Yes | "HALA-EE" |
+| Entity legal name | Yes | "Example Trading OÜ" |
+| Entity code (short, unique in org) | Yes | "EXAMPLE-EE" |
 | Country | Yes | EE, US, GB (2-letter ISO) |
 | Currency | Yes | EUR, USD, GBP (3-letter ISO) |
 | VAT-registered? | Yes | true / false |
-| Tax ID / VAT number | Conditional (required if VAT-registered) | "EE101980223" |
+| Tax ID / VAT number | Conditional (required if VAT-registered) | "EE123456789" |
 
 If the user doesn't know the VAT number yet but will be registered, pass `is_vat_registered=true` with `tax_id="PENDING"` — the record can be updated later via `submit(object_type="tax_registration", operation="update", data=JSON_STRING)` or the admin dashboard.
 
@@ -240,12 +240,12 @@ If the user doesn't know the VAT number yet but will be registered, pass `is_vat
 
 ```
 manage_onboarding(action="add_entity",
-    entity_name="Hala Digital OÜ",
-    entity_code="HALA-EE",
+    entity_name="Example Trading OÜ",
+    entity_code="EXAMPLE-EE",
     country_code="EE",
     base_currency="EUR",
     is_vat_registered=true,
-    tax_id="EE101980223"
+    tax_id="EE123456789"
 )
 ```
 
@@ -257,7 +257,7 @@ Safe fields updatable via `submit(object_type="legal_entity", operation="update"
 
 ```
 submit(object_type="legal_entity", operation="update",
-    data='{"legal_entity_id":37,"entity_name":"Hala Digital OÜ (renamed)","tax_id":"EE101980223"}')
+    data='{"legal_entity_id":37,"entity_name":"Example Trading OÜ (renamed)","tax_id":"EE123456789"}')
 ```
 
 **NOT updatable via this executor** (intentionally blocked — would invalidate existing data):

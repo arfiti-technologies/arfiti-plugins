@@ -145,7 +145,7 @@ get_entity("tax_code", id=115)
 | `purchase_account_number` | varchar(50) | No | Input-VAT account — AP invoices. Onboarding fills it from the chart's `vat_recoverable` account, or the sales account when the chart has none | `"2310"` |
 | `is_tax_inclusive` | boolean | No | Tax included in price | `false` |
 
-A code needs BOTH sides: with one account, input VAT lands in the output-VAT account, and a default pointed at an input-VAT account "for AP" makes AR credit output VAT there (Hala Digital, 2026-09). AR refuses a code whose sales side resolves to an input-VAT account (`vat_recoverable` subtype) — set `sales_account_number` on the code.
+A code needs BOTH sides: with one account, input VAT lands in the output-VAT account, and a default pointed at an input-VAT account "for AP" makes AR credit output VAT there. AR refuses a code whose sales side resolves to an input-VAT account (`vat_recoverable` subtype) — set `sales_account_number` on the code.
 
 **Which accounts a code may name (AR-1460).** `tax_code.create` / `update` and `tax_code_rate.create` / `update` refuse, at `validate_only` too, an account that is not a tax account, classified by `account_subtype`:
 

@@ -179,7 +179,7 @@ VAT registration is stored in `entity_tax_registrations` with `registration_type
 submit(object_type="tax_registration", operation="create", data=JSON.stringify({
     "legal_entity_id": 13,
     "registration_type": "vat",
-    "registration_number": "EE101980223",
+    "registration_number": "EE123456789",
     "effective_from": "2026-04-01"
 }))
 ```
