@@ -860,14 +860,14 @@ Wise card descriptions contain FX data in parentheses — extract it into metada
 ```javascript
 {
   transaction_date: "2026-02-02",
-  description: "'2026-01 Final pay Andrii Rudchuk",
+  description: "'2026-01 Salary Mari Maasikas",
   debit_credit: "credit",
-  amount: 3867.15,
-  reference_number: "D40247",
+  amount: 1500.00,
+  reference_number: "D10001",
   currency: "EUR",
   metadata: {
-    counterparty_name: "STARSHIP TECHNOLOGIES OÜ",
-    archiving_code: "2026020200234368",
+    counterparty_name: "EXAMPLE EMPLOYER OÜ",
+    archiving_code: "2026020200000001",
     bank_transaction_type: "MK"
   }
 }

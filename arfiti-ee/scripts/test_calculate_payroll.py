@@ -44,8 +44,8 @@ JURISDICTIONS = [
      "metadata": {"voluntary": True}},
 ]
 
-# The facts behind the TSD e-MTA accepted on 2 November 2026 (personal codes synthetic).
-# No tax figure is supplied: the script must reach the accepted figures itself.
+# Facts in the shape of the TSD e-MTA accepted on 2 November 2026; people, codes and pay are invented.
+# No tax figure is supplied: the script must reach the fixture's figures itself.
 ACCEPTED_FACTS = {
     "payroll_run_id": 9,
     "pay_date": "2026-11-02",
@@ -56,12 +56,12 @@ ACCEPTED_FACTS = {
         {"employee_id": 65, "name": "Synthetic Board Member", "recipient_code": "30001010010",
          "residency": "resident", "pension_rate": "2%",
          "tax_free_income": [{"code": "610", "amount": 700.00}],
-         "payments": [{"payment_type_code": "21", "gross": 3069.07,
+         "payments": [{"payment_type_code": "21", "gross": 2750.55,
                        "payment_date": "2026-11-02", "calculation_date": "2026-10-31"}]},
         {"employee_id": 134, "name": "Synthetic Employee", "recipient_code": "40001010020",
          "residency": "resident", "pension_rate": "2%", "unemployment_applies": True,
          "tax_free_income": [{"code": "610", "amount": 700.00}],
-         "payments": [{"payment_type_code": "10", "gross": 900.00,
+         "payments": [{"payment_type_code": "10", "gross": 1200.00,
                        "payment_date": "2026-11-02", "calculation_date": "2026-10-31"}]},
     ],
 }
@@ -126,27 +126,27 @@ class self_raises:
 
 
 class AcceptedFileTest(unittest.TestCase):
-    def test_reproduces_the_accepted_tsd_byte_for_byte(self):
+    def test_reproduces_the_tsd_fixture_byte_for_byte(self):
         result = calc.calculate(ACCEPTED_FACTS)
         self.assertEqual(apa.validate(result["tsd_input"]), [])
         self.assertEqual(apa.generate_tsd_apa(result["tsd_input"]),
                          ACCEPTED_SYNTHETIC.read_text(encoding="utf-8"))
-        self.assertEqual(result["tsd_totals"]["TOTAL"], "1955.33")
+        self.assertEqual(result["tsd_totals"]["TOTAL"], "1951.01")
 
     def test_books_carry_the_same_figures_as_the_declaration(self):
         result = calc.calculate(ACCEPTED_FACTS)
         board, employee = result["submit_calculation"]["employees"]
-        # Board fee 3069.07: pension 61.38; income (3069.07-61.38-700)×22% = 507.69; social 1012.79.
-        self.assertEqual(lines(board), {"income_tax": "507.69", "pension": "61.38", "social_tax": "1012.79"})
-        self.assertEqual((board["total_employee_taxes"], board["net_pay"]), ("569.07", "2500.00"))
-        # Salary 900: pension 18, unemployment 14.40/7.20, income (900-18-14.40-700)×22% = 36.87, social 297.
-        self.assertEqual(lines(employee), {"income_tax": "36.87", "pension": "18.00", "unemployment_employee": "14.40",
-                                           "social_tax": "297.00", "unemployment_employer": "7.20"})
-        self.assertEqual(employee["net_pay"], "830.73")
+        # Board fee 2750.55: pension 55.01; income (2750.55-55.01-700)×22% = 439.02; social 907.68.
+        self.assertEqual(lines(board), {"income_tax": "439.02", "pension": "55.01", "social_tax": "907.68"})
+        self.assertEqual((board["total_employee_taxes"], board["net_pay"]), ("494.03", "2256.52"))
+        # Salary 1200: pension 24, unemployment 19.20/9.60, income (1200-24-19.20-700)×22% = 100.50, social 396.
+        self.assertEqual(lines(employee), {"income_tax": "100.50", "pension": "24.00", "unemployment_employee": "19.20",
+                                           "social_tax": "396.00", "unemployment_employer": "9.60"})
+        self.assertEqual(employee["net_pay"], "1056.30")
         self.assertEqual(result["submit_calculation"]["payroll_run_id"], 9)
         tsd = {p["line_id"]: p for p in result["tsd_input"]["payments"]}
         self.assertEqual(set(tsd), {"Payroll-9-E65", "Payroll-9-E134"})
-        self.assertEqual(tsd["Payroll-9-E134"]["income_tax"], 36.87)
+        self.assertEqual(tsd["Payroll-9-E134"]["income_tax"], 100.5)
 
     def test_same_facts_in_another_order_give_the_same_figures(self):
         shuffled = dict(ACCEPTED_FACTS, employees=list(reversed(ACCEPTED_FACTS["employees"])))
@@ -161,7 +161,7 @@ class AcceptedFileTest(unittest.TestCase):
         self.assertIn(("employee 134 payment 1", "unemployment_employer"), figures)
         self.assertIn(("employee 65", "net_pay"), figures)
         income = next(t for t in trace if t["figure"] == "income_tax" and "134" in t["where"])
-        self.assertEqual(income["formula"], "max(900 - 18 - 14.4 - 700, 0) × 22% = 36.87")
+        self.assertEqual(income["formula"], "max(1200 - 24 - 19.2 - 700, 0) × 22% = 100.50")
         unemployment = next(t for t in trace if t["figure"] == "unemployment_employee")
         self.assertIn("payroll_tax_jurisdiction unemployment (id 13).employee_rate", unemployment["source"])
 
@@ -667,7 +667,7 @@ class CommandLineTest(unittest.TestCase):
         self.assertEqual(done.returncode, calc.EXIT_OK, done.stderr)
         self.assertEqual(files["out.json"]["status"], "calculated")
         self.assertEqual(files["payload.json"], files["out.json"]["submit_calculation"])
-        self.assertIn("TOTAL 1955.33", done.stdout)
+        self.assertIn("TOTAL 1951.01", done.stdout)
 
     def test_stop_writes_the_questions_and_no_payload(self):
         facts = copy.deepcopy(ACCEPTED_FACTS)

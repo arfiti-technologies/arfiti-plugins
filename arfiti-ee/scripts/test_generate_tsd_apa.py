@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
 """Tests for generate_tsd_apa.py (data-based TSD, XBRL GL).
 
-The main fixture is the XBRL GL file e-MTA accepted for 17266831 on 02.11.2026,
-with the personal codes and the creator replaced by synthetic values. The
+The main fixture has the structure of the XBRL GL file e-MTA accepted for 17266831
+on 02.11.2026; its personal codes, creator and every amount except the basic
+exemption are invented. The
 generator must reproduce it byte for byte from JSON input. When the original
 file is available (TSD_APA_ACCEPTED, default ~/Downloads/APA_TSD_17266831_2026-11.xml),
-both files are compared with every personal code and creator name masked, so the
-fixture cannot drift from what e-MTA accepted without real personal data ever
-appearing in the repository.
+both files are compared with every personal code, creator name and pay amount masked,
+so the structure cannot drift from what e-MTA accepted without real personal data
+ever appearing in the repository.
 
 Run (from the plugin root):
     python3 -m unittest scripts/test_generate_tsd_apa.py
@@ -40,9 +41,13 @@ ACCEPTED_ORIGINAL = Path(os.environ.get(
 PERSONAL_DATA = re.compile(
     r"(<gl-cor:identifierCode contextRef=\"now\">|<gl-bus:creator contextRef=\"now\">)[^<]*"
 )
+# Only a well-formed amount is masked; the 700.00 basic exemption stays compared.
+PAY_AMOUNT = re.compile(
+    r"(<gl-(?:cor:amount|cor:taxAmount|bus:measurableQuantity) [^>]*>)(?!700\.00<)\d+\.\d{2}(?=<)"
+)
 GL = "{http://www.xbrl.org/int/gl/cor/2015-03-25}"
 
-# October 2026 payroll of LE 40, paid 02.11.2026 → November taxation period.
+# Invented amounts. October 2026 pay, paid 02.11.2026 → November taxation period.
 ACCEPTED_INPUT = {
     "regcode": "17266831",
     "creator": "Test Accountant",
@@ -57,11 +62,11 @@ ACCEPTED_INPUT = {
             "calculation_date": "2026-10-31",
             "recipient_code": "30001010010",
             "residency": "resident",
-            "gross": 3069.07,
-            "social_tax_base": 3069.07,
-            "social_tax": 1012.79,
-            "pension": 61.38,
-            "income_tax": 507.69,
+            "gross": 2750.55,
+            "social_tax_base": 2750.55,
+            "social_tax": 907.68,
+            "pension": 55.01,
+            "income_tax": 439.02,
             "tax_free_items": [{"code": "610", "amount": 700.00}],
         },
         {
@@ -72,13 +77,13 @@ ACCEPTED_INPUT = {
             "calculation_date": "2026-10-31",
             "recipient_code": "40001010020",
             "residency": "resident",
-            "gross": 900.00,
-            "social_tax_base": 900.00,
-            "social_tax": 297.00,
-            "pension": 18.00,
-            "unemployment_employee": 14.40,
-            "unemployment_employer": 7.20,
-            "income_tax": 36.87,
+            "gross": 1200.00,
+            "social_tax_base": 1200.00,
+            "social_tax": 396.00,
+            "pension": 24.00,
+            "unemployment_employee": 19.20,
+            "unemployment_employer": 9.60,
+            "income_tax": 100.50,
             "tax_free_items": [{"code": "610", "amount": 700.00}],
         },
     ],
@@ -98,7 +103,7 @@ def _errors_with(mutate) -> str:
 
 
 def _masked(text: str) -> str:
-    return PERSONAL_DATA.sub(r"\1***", text)
+    return PAY_AMOUNT.sub(r"\1***", PERSONAL_DATA.sub(r"\1***", text))
 
 
 def _shape(elem):
@@ -107,7 +112,7 @@ def _shape(elem):
 
 
 class AcceptedFileTest(unittest.TestCase):
-    def test_reproduces_accepted_file(self):
+    def test_reproduces_the_fixture_byte_for_byte(self):
         self.assertEqual(apa.validate(ACCEPTED_INPUT), [])
         self.assertEqual(
             apa.generate_tsd_apa(ACCEPTED_INPUT),
@@ -121,13 +126,13 @@ class AcceptedFileTest(unittest.TestCase):
             _masked(ACCEPTED_SYNTHETIC.read_text(encoding="utf-8")),
         )
 
-    def test_totals_match_the_accepted_declaration(self):
+    def test_totals_add_up_the_payments(self):
         sums = apa.totals(ACCEPTED_INPUT)
-        self.assertEqual(apa.fmt(sums["TSD_KTM"]), "544.56")
-        self.assertEqual(apa.fmt(sums["TSD_SM"]), "1309.79")
-        self.assertEqual(apa.fmt(sums["TSD_KP"]), "79.38")
-        self.assertEqual(apa.fmt(sums["TSD_TK"] + sums["TSD_TTK"]), "21.60")
-        self.assertEqual(apa.fmt(sums["TOTAL"]), "1955.33")
+        self.assertEqual(apa.fmt(sums["TSD_KTM"]), "539.52")
+        self.assertEqual(apa.fmt(sums["TSD_SM"]), "1303.68")
+        self.assertEqual(apa.fmt(sums["TSD_KP"]), "79.01")
+        self.assertEqual(apa.fmt(sums["TSD_TK"] + sums["TSD_TTK"]), "28.80")
+        self.assertEqual(apa.fmt(sums["TOTAL"]), "1951.01")
 
     def test_write_names_file_by_taxation_month(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -179,9 +184,9 @@ class RecordRulesTest(unittest.TestCase):
 
 class ArithmeticTest(unittest.TestCase):
     def test_income_tax_subtracts_the_unemployment_premium(self):
-        # 36.87 = (900 − 18 − 14.40 − 700) × 22%; the old check expected 40.04.
+        # 100.50 = (1200 − 24 − 19.20 − 700) × 22%; the old check expected 104.72.
         self.assertEqual(_errors_with(lambda d: None), "")
-        self.assertIn("KR_TM_4", _errors_with(lambda d: d["payments"][1].update(income_tax=40.04)))
+        self.assertIn("KR_TM_4", _errors_with(lambda d: d["payments"][1].update(income_tax=104.72)))
 
     def test_wrong_social_tax_is_refused(self):
         self.assertIn("KR_SM_04", _errors_with(lambda d: d["payments"][0].update(social_tax=1000.00)))
@@ -209,10 +214,10 @@ class ArithmeticTest(unittest.TestCase):
         self.assertIn("KR_KOOND_02", _errors_with(mutate))
 
     def test_stated_rates_replace_the_defaults(self):
-        # Unemployment at 2% / 1% stated by the calculation: 900 → 18.00 / 9.00, income
-        # (900 − 18 − 18 − 700) × 22% = 36.08. Without the stated rates the defaults refuse it.
+        # Unemployment at 2% / 1% stated by the calculation: 1200 → 24.00 / 12.00, income
+        # (1200 − 24 − 24 − 700) × 22% = 99.44. Without the stated rates the defaults refuse it.
         def mutate(d, stated):
-            d["payments"][1].update(unemployment_employee=18.00, unemployment_employer=9.00, income_tax=36.08)
+            d["payments"][1].update(unemployment_employee=24.00, unemployment_employer=12.00, income_tax=99.44)
             if stated:
                 d["payments"][1]["check_rates"] = {"unemployment_employee": "0.02",
                                                    "unemployment_employer": "0.01"}
@@ -224,9 +229,9 @@ class ArithmeticTest(unittest.TestCase):
     def test_stated_basic_exemption_cap_replaces_the_default(self):
         def mutate(d):
             d["payments"][0]["tax_free_items"] = [{"code": "610", "amount": 750.00}]
-            d["payments"][0]["income_tax"] = 496.69  # (3069.07 − 61.38 − 750) × 22%
+            d["payments"][0]["income_tax"] = 428.02  # (2750.55 − 55.01 − 750) × 22%
             d["payments"][1]["tax_free_items"] = []
-            d["payments"][1]["income_tax"] = 190.87  # (900 − 18 − 14.40) × 22%
+            d["payments"][1]["income_tax"] = 254.50  # (1200 − 24 − 19.20) × 22%
         self.assertIn("KR_KOOND_02", _errors_with(mutate))
         self.assertEqual(_errors_with(lambda d: (mutate(d), d.update(basic_exemption_monthly_max="750"))), "")
 
@@ -238,7 +243,7 @@ class ArithmeticTest(unittest.TestCase):
         # Type 21 carries 33% social tax and 22% income tax in the matrix: a stated 20% / 0%
         # is refused, never used to accept a lower amount.
         def social(d):
-            d["payments"][0].update(social_tax=613.81, check_rates={"social_tax": "0.20"})
+            d["payments"][0].update(social_tax=550.11, check_rates={"social_tax": "0.20"})
         errors = _errors_with(social)
         self.assertIn("check_rates.social_tax 0.2 differs from the matrix rate 0.33", errors)
         self.assertIn("KR_SM_04", errors)
@@ -261,9 +266,9 @@ class ArithmeticTest(unittest.TestCase):
                               _errors_with(lambda d: d.update(basic_exemption_monthly_max=value)))
 
     def test_the_tolerance_is_two_cents(self):
-        # Social tax of payment 1 is 297.00 exactly: 297.02 passes, 297.03 is refused.
-        self.assertEqual(_errors_with(lambda d: d["payments"][1].update(social_tax=297.02)), "")
-        self.assertIn("KR_SM_04", _errors_with(lambda d: d["payments"][1].update(social_tax=297.03)))
+        # Social tax of payment 1 is 396.00 exactly: 396.02 passes, 396.03 is refused.
+        self.assertEqual(_errors_with(lambda d: d["payments"][1].update(social_tax=396.02)), "")
+        self.assertIn("KR_SM_04", _errors_with(lambda d: d["payments"][1].update(social_tax=396.03)))
 
     def test_negative_amounts_are_refused(self):
         self.assertIn("gross must be > 0", _errors_with(lambda d: d["payments"][0].update(gross=-10)))
@@ -287,7 +292,7 @@ class CorrectionsTest(unittest.TestCase):
         data["payments"][0]["action"] = "M"
         xml = apa.generate_tsd_apa(data)
         self.assertIn(">M</gl-cor:accountSubID>", xml)
-        self.assertIn(">3069.07</gl-cor:amount>", xml)
+        self.assertIn(">2750.55</gl-cor:amount>", xml)
 
     def test_cancelled_payments_do_not_count_in_totals(self):
         data = _input()
@@ -358,10 +363,10 @@ class NonResidentTest(unittest.TestCase):
         self.assertEqual(detail.find(f"{GL}identifierReference/{GL}identifierDescription").text, "MRR_KOOD")
 
     def test_personal_code_of_a_non_resident_keeps_the_ee_prefix(self):
-        payment = {**MRR_PAYMENT, "recipient_code": "47212176848", "recipient_code_type": "ISIKUKOOD",
+        payment = {**MRR_PAYMENT, "recipient_code": "47911110111", "recipient_code_type": "ISIKUKOOD",
                    "tax_residency_country": "FI"}
         detail = _detail(apa.generate_tsd_apa(_one(payment)))
-        self.assertEqual(detail.find(f"{GL}identifierReference/{GL}identifierCode").text, "EE47212176848")
+        self.assertEqual(detail.find(f"{GL}identifierReference/{GL}identifierCode").text, "EE47911110111")
 
     def test_mrr_code_takes_no_country(self):
         errors = "\n".join(apa.validate(_one({**MRR_PAYMENT, "recipient_country": "LT"})))
@@ -408,7 +413,7 @@ class NonResidentTest(unittest.TestCase):
     def test_a1_variant_the_type_does_not_have_is_refused(self):
         # A non-resident board fee (156) has no Estonian-A1 variant in EMTA's matrix.
         payment = {"line_id": "B1", "payment_type_code": "156", "payment_date": "2026-09-10",
-                   "calculation_date": "2026-08-31", "recipient_code": "47212176848",
+                   "calculation_date": "2026-08-31", "recipient_code": "47911110111",
                    "residency": "non_resident", "tax_free_items": [],
                    "a1_country": "EE", "work_country": "FI", "gross": 500}
         self.assertIn("KR_YLD2_02", "\n".join(apa.validate(_one(payment))))
@@ -416,7 +421,7 @@ class NonResidentTest(unittest.TestCase):
     def test_rates_come_from_the_matrix(self):
         # 150: artist's fee to a non-resident, income tax 10%.
         payment = {"line_id": "S1", "payment_type_code": "150", "payment_date": "2026-09-10",
-                   "calculation_date": "2026-08-31", "recipient_code": "47212176848",
+                   "calculation_date": "2026-08-31", "recipient_code": "47911110111",
                    "residency": "non_resident", "tax_free_items": [],
                    "tax_residency_country": "FI", "gross": 1000, "social_tax_base": 1000, "social_tax": 330,
                    "unemployment_employee": 16, "unemployment_employer": 8}
@@ -497,9 +502,9 @@ class OldGeneratorIncomeTaxCheckTest(unittest.TestCase):
             "persons": [{
                 "personal_id": "40001010020", "full_name": "TEST EMPLOYEE",
                 "payments": [{
-                    "payment_type_code": "10", "gross": 900.00, "social_tax_base": 900.00,
-                    "social_tax": 297.00, "combined_kp": 18.00,
-                    "unemployment_employee": 14.40, "unemployment_employer": 7.20,
+                    "payment_type_code": "10", "gross": 1200.00, "social_tax_base": 1200.00,
+                    "social_tax": 396.00, "combined_kp": 24.00,
+                    "unemployment_employee": 19.20, "unemployment_employer": 9.60,
                     "income_tax": income_tax,
                     "tax_free_items": [{"code": "610", "amount": 700.00}],
                 }],
@@ -507,10 +512,10 @@ class OldGeneratorIncomeTaxCheckTest(unittest.TestCase):
         }
 
     def test_correct_salary_row_passes(self):
-        self.assertEqual(generate_tsd.validate(self._data(36.87)), [])
+        self.assertEqual(generate_tsd.validate(self._data(100.50)), [])
 
     def test_income_tax_ignoring_unemployment_is_refused(self):
-        self.assertTrue(generate_tsd.validate(self._data(40.04)))
+        self.assertTrue(generate_tsd.validate(self._data(104.72)))
 
 
 class MissingTaxDataTest(unittest.TestCase):
@@ -528,7 +533,7 @@ class MissingTaxDataTest(unittest.TestCase):
         def no_exemption(d):
             p = d["payments"][1]
             p["tax_free_items"] = []
-            p["income_tax"] = 190.87  # (900 − 18 − 14.40) × 22%
+            p["income_tax"] = 254.50  # (1200 − 24 − 19.20) × 22%
         self.assertEqual(_errors_with(no_exemption), "")
 
     def test_stated_residency_must_fit_the_payment_type(self):
@@ -540,7 +545,7 @@ class MissingTaxDataTest(unittest.TestCase):
         self.assertEqual(apa.validate(_input(payments=[cancel], taxation_period="2026-11")), [])
 
     def test_old_generator_refuses_a_missing_exemption_list(self):
-        data = OldGeneratorIncomeTaxCheckTest._data(None, 36.87)
+        data = OldGeneratorIncomeTaxCheckTest._data(None, 100.50)
         data["persons"][0]["payments"][0].pop("tax_free_items")
         self.assertIn("tax_free_items is required", "\n".join(generate_tsd.validate(data)))
 

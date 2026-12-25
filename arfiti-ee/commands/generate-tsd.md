@@ -703,8 +703,8 @@ rules a file can break on its own (`APA_TSD_arireegid_20260724.xlsx`), and
 `validate_tsd_apa.py` checks it against EMTA's XSDs offline (the schemas are in
 `scripts/schemas/apa-tsd/`: EMTA's APA restrictions on top of the XBRL GL 2015
 taxonomy). e-MTA runs the full rule set on import and reports in *Failide nimekiri
-→ Raport*. `scripts/test_generate_tsd_apa.py` pins the generator to the file
-e-MTA accepted on 02.11.2026 (synthetic personal codes) and to EMTA's cancellation
+→ Raport*. `scripts/test_generate_tsd_apa.py` pins the generator to the
+structure of the file e-MTA accepted on 02.11.2026 (invented codes and amounts) and to EMTA's cancellation
 example, and schema-validates every variant it writes:
 
 ```bash

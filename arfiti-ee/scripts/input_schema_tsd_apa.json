@@ -53,13 +53,13 @@
       "work_country": null,
       "_comment_countries": "Optional ISO 3166 alpha-2 country roles. tax_residency_country (RR_MAKSURESIDENTSUSE_RIIK): a non-resident's country of tax residence, must match EMTA's register. a1_country (RR_A1): country of the A1/E101 social security certificate; requires work_country (RR_TOOKOHA_ASUKOHT). Work abroad needs a1_country EE; an Estonian A1 cannot have work_country EE. What a payment type allows per A1 variant is in schemas/apa-tsd/payment_types.json (EMTA's payment-type matrix).",
 
-      "gross": 900.00,
-      "social_tax_base": 900.00,
-      "social_tax": 297.00,
-      "pension": 18.00,
-      "unemployment_employee": 14.40,
-      "unemployment_employer": 7.20,
-      "income_tax": 36.87,
+      "gross": 1200.00,
+      "social_tax_base": 1200.00,
+      "social_tax": 396.00,
+      "pension": 24.00,
+      "unemployment_employee": 19.20,
+      "unemployment_employer": 9.60,
+      "income_tax": 100.50,
       "_comment_amounts": "Omit or 0 a tax that does not apply (e.g. no unemployment premiums on a board fee). income_tax = (gross − pension − unemployment_employee − Σ tax_free_items) × 22%.",
 
       "tax_free_items": [

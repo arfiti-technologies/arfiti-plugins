@@ -49,7 +49,7 @@ Annex 1 is the only annex implemented in v1. Annexes 2-8 + INF1 follow in later 
 <tsd_L1_0>
     <aIsikList>
         <tsd_L1_A_Isik>
-            <c1000_Kood>38704290190</c1000_Kood>          <!-- Personal ID (isikukood) -->
+            <c1000_Kood>40001010020</c1000_Kood>          <!-- Personal ID (isikukood) -->
             <c1010_Nimi>MARI TAMM</c1010_Nimi>       <!-- Single field, "FIRST LAST" uppercase -->
             <vmList>
                 <tsd_L1_A_Vm>
@@ -289,7 +289,7 @@ Filed alongside the December TSD. One row per dividend/distribution recipient.
     <c13080_Osatahtsus>1.000000000</c13080_Osatahtsus>    <!-- Taxed-distribution proportion (9 decimals) -->
     <tsd_Inf1_1List>
         <tsd_Inf1_1>
-            <c13000_EstRegkood>38704290190</c13000_EstRegkood>      <!-- Estonian ID -->
+            <c13000_EstRegkood>40001010020</c13000_EstRegkood>      <!-- Estonian ID -->
             <c13020_Nimi>MARI TAMM</c13020_Nimi>               <!-- REQUIRED -->
             <c13050_VmValiKood>DK</c13050_VmValiKood>               <!-- REQUIRED — DK=dividend, TDK=tax-paid, AOT=non-taxable -->
             <c13060_VmSumma>5000.00</c13060_VmSumma>                <!-- REQUIRED -->

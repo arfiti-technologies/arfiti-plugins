@@ -61,7 +61,7 @@
                         <gl-cor:accountSubType contextRef="now">TOIMINGUTYYP2023ap</gl-cor:accountSubType>
                     </gl-cor:accountSub>
                 </gl-cor:account>
-                <gl-cor:amount contextRef="now" decimals="2" unitRef="eur">3069.07</gl-cor:amount>
+                <gl-cor:amount contextRef="now" decimals="2" unitRef="eur">2750.55</gl-cor:amount>
                 <gl-cor:identifierReference>
                     <gl-cor:identifierCode contextRef="now">EE30001010010</gl-cor:identifierCode>
                     <gl-cor:identifierDescription contextRef="now">ISIKUKOOD</gl-cor:identifierDescription>
@@ -78,18 +78,18 @@
                 </gl-bus:measurable>
                 <gl-bus:measurable>
                     <gl-bus:measurableDescription contextRef="now">TSD_SMVM</gl-bus:measurableDescription>
-                    <gl-bus:measurableQuantity contextRef="now" decimals="2" unitRef="eur">3069.07</gl-bus:measurableQuantity>
+                    <gl-bus:measurableQuantity contextRef="now" decimals="2" unitRef="eur">2750.55</gl-bus:measurableQuantity>
                 </gl-bus:measurable>
                 <gl-cor:taxes>
-                    <gl-cor:taxAmount contextRef="now" decimals="2" unitRef="eur">1012.79</gl-cor:taxAmount>
+                    <gl-cor:taxAmount contextRef="now" decimals="2" unitRef="eur">907.68</gl-cor:taxAmount>
                     <gl-cor:taxCode contextRef="now">TSD_SM</gl-cor:taxCode>
                 </gl-cor:taxes>
                 <gl-cor:taxes>
-                    <gl-cor:taxAmount contextRef="now" decimals="2" unitRef="eur">61.38</gl-cor:taxAmount>
+                    <gl-cor:taxAmount contextRef="now" decimals="2" unitRef="eur">55.01</gl-cor:taxAmount>
                     <gl-cor:taxCode contextRef="now">TSD_KP</gl-cor:taxCode>
                 </gl-cor:taxes>
                 <gl-cor:taxes>
-                    <gl-cor:taxAmount contextRef="now" decimals="2" unitRef="eur">507.69</gl-cor:taxAmount>
+                    <gl-cor:taxAmount contextRef="now" decimals="2" unitRef="eur">439.02</gl-cor:taxAmount>
                     <gl-cor:taxCode contextRef="now">TSD_KTM</gl-cor:taxCode>
                 </gl-cor:taxes>
             </gl-cor:entryDetail>
@@ -106,7 +106,7 @@
                         <gl-cor:accountSubType contextRef="now">TOIMINGUTYYP2023ap</gl-cor:accountSubType>
                     </gl-cor:accountSub>
                 </gl-cor:account>
-                <gl-cor:amount contextRef="now" decimals="2" unitRef="eur">900.00</gl-cor:amount>
+                <gl-cor:amount contextRef="now" decimals="2" unitRef="eur">1200.00</gl-cor:amount>
                 <gl-cor:identifierReference>
                     <gl-cor:identifierCode contextRef="now">EE40001010020</gl-cor:identifierCode>
                     <gl-cor:identifierDescription contextRef="now">ISIKUKOOD</gl-cor:identifierDescription>
@@ -123,26 +123,26 @@
                 </gl-bus:measurable>
                 <gl-bus:measurable>
                     <gl-bus:measurableDescription contextRef="now">TSD_SMVM</gl-bus:measurableDescription>
-                    <gl-bus:measurableQuantity contextRef="now" decimals="2" unitRef="eur">900.00</gl-bus:measurableQuantity>
+                    <gl-bus:measurableQuantity contextRef="now" decimals="2" unitRef="eur">1200.00</gl-bus:measurableQuantity>
                 </gl-bus:measurable>
                 <gl-cor:taxes>
-                    <gl-cor:taxAmount contextRef="now" decimals="2" unitRef="eur">297.00</gl-cor:taxAmount>
+                    <gl-cor:taxAmount contextRef="now" decimals="2" unitRef="eur">396.00</gl-cor:taxAmount>
                     <gl-cor:taxCode contextRef="now">TSD_SM</gl-cor:taxCode>
                 </gl-cor:taxes>
                 <gl-cor:taxes>
-                    <gl-cor:taxAmount contextRef="now" decimals="2" unitRef="eur">18.00</gl-cor:taxAmount>
+                    <gl-cor:taxAmount contextRef="now" decimals="2" unitRef="eur">24.00</gl-cor:taxAmount>
                     <gl-cor:taxCode contextRef="now">TSD_KP</gl-cor:taxCode>
                 </gl-cor:taxes>
                 <gl-cor:taxes>
-                    <gl-cor:taxAmount contextRef="now" decimals="2" unitRef="eur">14.40</gl-cor:taxAmount>
+                    <gl-cor:taxAmount contextRef="now" decimals="2" unitRef="eur">19.20</gl-cor:taxAmount>
                     <gl-cor:taxCode contextRef="now">TSD_TK</gl-cor:taxCode>
                 </gl-cor:taxes>
                 <gl-cor:taxes>
-                    <gl-cor:taxAmount contextRef="now" decimals="2" unitRef="eur">7.20</gl-cor:taxAmount>
+                    <gl-cor:taxAmount contextRef="now" decimals="2" unitRef="eur">9.60</gl-cor:taxAmount>
                     <gl-cor:taxCode contextRef="now">TSD_TTK</gl-cor:taxCode>
                 </gl-cor:taxes>
                 <gl-cor:taxes>
-                    <gl-cor:taxAmount contextRef="now" decimals="2" unitRef="eur">36.87</gl-cor:taxAmount>
+                    <gl-cor:taxAmount contextRef="now" decimals="2" unitRef="eur">100.50</gl-cor:taxAmount>
                     <gl-cor:taxCode contextRef="now">TSD_KTM</gl-cor:taxCode>
                 </gl-cor:taxes>
             </gl-cor:entryDetail>

@@ -12,10 +12,9 @@ Generator: `scripts/generate_tsd_apa.py`. Its input, with every tax amount, is
 written by `scripts/calculate_payroll.py` from the payroll facts (a `tsd` block
 in the facts → `tsd_input` / `--tsd-output`); never type the amounts by hand.
 The calculator reproduces the reference file below byte for byte from facts
-alone. Reference file: the file e-MTA
-accepted for Arfiti Technologies OÜ on 02.11.2026 (fixture
-`scripts/fixtures/apa_tsd_accepted_2026-11_synthetic.xml`, personal codes
-replaced).
+alone. Reference file: `scripts/fixtures/apa_tsd_accepted_2026-11_synthetic.xml`.
+It has the structure of the file e-MTA accepted for Arfiti Technologies OÜ on
+02.11.2026; its personal codes, creator and pay and tax amounts are invented.
 
 Source: EMTA APA TSD technical files, https://ncfailid.emta.ee/s/TiG3ajyNdETfLK4
 (developer guide, business rules `APA_TSD_arireegid_20260724.xlsx`, payment-type
